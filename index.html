@@ -898,6 +898,7 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
 .downloads{display:grid;gap:8px;margin-top:22px;max-width:340px}
 .downloads a{display:flex;justify-content:space-between;gap:12px;text-decoration:none;border:1px solid var(--muted);border-radius:999px;padding:11px 20px;font-weight:600;color:var(--ink)}
 .downloads a:first-child{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.run-more a{display:inline-block}
 .cmd{margin-bottom:22px}
 .cmd p{font-weight:600;margin-bottom:8px}
 .cmd div{display:flex;align-items:center;gap:10px;background:var(--band);border:1px solid var(--line);border-radius:8px;padding:10px 10px 10px 14px}
@@ -907,12 +908,15 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
 <section class="sec" id="run">
   <div class="wrap run">
     <div>
-      <h2>Run it <span class="hl">from source</span>.</h2>
-      <p>PulseReader is written in Rust with GPUI and runs on macOS and Linux.</p>
-      <p id="availability">There is no download yet.</p>
-      <div class="downloads" id="downloads" hidden></div>
+      <h2>Get it <span class="hl">for your Mac</span>.</h2>
+      <p>PulseReader is written in Rust with GPUI. Download the Mac app, or build it from source on macOS or Linux.</p>
+      <div class="downloads">
+        <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.dmg"><span>Download for Mac</span><span>.dmg, 18 MB</span></a>
+        <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.pkg"><span>Installer package</span><span>.pkg, 17 MB</span></a>
+      </div>
+      <p>macOS 12 or later. macOS blocks the app the first time you open it: <a href="install.html#first-open">see how to allow it</a>.</p>
       <p class="run-more"><a class="btn primary" href="install.html">Step-by-step install</a></p>
-      <p>The engine and the parts that read files are public: <a href="https://github.com/PulseReader/pulse_engine">engine</a>, <a href="https://github.com/PulseReader/pulse_parser">log formats</a> and <a href="https://github.com/PulseReader/pulse_ssh">SSH</a>.</p>
+      <p>The source is on GitHub: the <a href="https://github.com/PulseReader/PulseReader">app</a>, the <a href="https://github.com/PulseReader/pulse_engine">engine</a>, <a href="https://github.com/PulseReader/pulse_parser">log formats</a> and <a href="https://github.com/PulseReader/pulse_ssh">SSH</a>.</p>
     </div>
     <div>
       <div class="cmd"><p>With the source, from the PulseReader folder</p><div><code>cargo run -p pulse_app</code><button class="btn sm copy" type="button">Copy</button></div></div>
@@ -984,7 +988,7 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
           <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
           <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>
           <a href="#details"><b>Details</b><span>What else it does, and where it keeps things</span></a>
-          <a href="install.html"><b>Install</b><span>Build the app on a Mac or on Linux</span></a>
+          <a href="install.html"><b>Install</b><span>Download for Mac, or build it</span></a>
           <a href="pulse-server.html"><b>pulse-server</b><span>Let people read logs without giving them a shell</span></a>
           <a href="pulse-server.html#large"><b>Large logs</b><span>Indexed and searched on the server</span></a>
           <a href="install.html#server"><b>Run the server</b><span>Set it up on Linux, with its users and service</span></a>
@@ -1017,20 +1021,11 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
 
 <script>
 "use strict";
-/* When there is something to download, list it here: {label:'Download for Mac', note:'31 MB', href:'https://…'} */
-const DOWNLOADS = [];
-
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = () => still.matches ? 'auto' : 'smooth';
-
-if (DOWNLOADS.length) {
-  $('#availability').hidden = true;
-  const box = $('#downloads'); box.hidden = false;
-  box.innerHTML = DOWNLOADS.map(d => `<a href="${esc(d.href)}"><span>${esc(d.label)}</span><span>${esc(d.note || '')}</span></a>`).join('');
-}
 
 /* ---------- theme ---------- */
 const root = document.documentElement;

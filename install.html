@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install PulseReader</title>
-<meta name="description" content="Build PulseReader on a Mac or Linux, and set up pulse-server on a Linux server.">
+<meta name="description" content="Download PulseReader for Mac or build it on a Mac or Linux, and set up pulse-server on a Linux server.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23C6E2CC'/%3E%3Crect x='66' y='292' width='56' height='110' rx='12' fill='%234A5F54'/%3E%3Crect x='390' y='320' width='56' height='82' rx='12' fill='%234A5F54'/%3E%3Crect x='194' y='206' width='56' height='196' rx='12' fill='%23A8201A'/%3E%3Crect x='262' y='130' width='56' height='272' rx='12' fill='%23A8201A'/%3E%3Crect x='150' y='76' width='212' height='372' rx='36' fill='none' stroke='%231D4DB8' stroke-width='28'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -157,7 +157,7 @@ h1{font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.02;letter-spacing:-.032em}
 .blip path{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60}
 .step.beat .blip path{animation:blip .7s ease-out forwards}
 @keyframes blip{0%{stroke-dashoffset:60;opacity:1}60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-.step h2{font-size:1.28rem;line-height:1.3;padding-top:6px}
+.step :is(h2,h3){font-size:1.28rem;line-height:1.3;padding-top:6px}
 .step p{color:var(--muted);margin-top:8px;max-width:66ch}
 .step p code,.side code,.trouble code{font:.9em var(--mono);color:var(--ink);overflow-wrap:anywhere}
 .code{display:flex;align-items:flex-start;gap:10px;margin-top:14px;background:var(--band);border:1px solid var(--line);border-radius:10px;padding:9px 9px 9px 15px}
@@ -204,18 +204,129 @@ h1{font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.02;letter-spacing:-.032em}
   .step::before,.step::after{left:13px;top:36px}
   .node{width:30px;height:30px;font-size:13px}
   .blip{left:28px;top:3px}
-  .step h2{padding-top:2px;font-size:1.14rem}
+  .step :is(h2,h3){padding-top:2px;font-size:1.14rem}
   .code{flex-direction:column;align-items:stretch;padding:10px 12px}
   .code .btn{align-self:flex-end}
   .extra{margin-left:0}
 }
 </style>
 
+<style>
+.gate{margin-top:14px;color:var(--muted);font-size:15px;max-width:66ch}
+.fo{padding-top:60px;scroll-margin-top:12px}
+.fo-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
+.fo-head>div:first-child{flex:1 1 420px;min-width:0}
+.fo-head p{color:var(--muted);margin-top:12px;max-width:62ch;font-size:1.05rem}
+.fo-ways{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);max-width:100%}
+.fo-ways button{border:1px solid transparent;background:transparent;border-radius:9px;padding:8px 16px;font-weight:600;font-size:14.5px;color:var(--muted);white-space:nowrap}
+.fo-ways button:hover{color:var(--ink)}
+.fo-ways button[aria-pressed="true"]{background:var(--band);border-color:var(--accent);color:var(--ink)}
+.fo-brew{max-width:640px;margin-top:18px}
+.fo-body{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin-top:24px}
+.fo-stage{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:470px;padding:28px;border:1px solid var(--line);border-radius:16px;background:var(--band)}
+.fo-steps{list-style:none;margin:0;padding:8px;display:grid;align-content:start;gap:4px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.fo-steps button{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 12px;width:100%;padding:11px 12px;text-align:left;border:1px solid transparent;border-radius:11px;background:transparent;transition:background-color .15s,border-color .15s}
+.fo-steps button:hover{background:var(--band)}
+.fo-steps i{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--line);border-radius:50%;font-style:normal;font-weight:700;font-size:13.5px}
+.fo-steps b{padding-top:4px;font-weight:600;line-height:1.35}
+.fo-steps span{margin-top:3px;color:var(--muted);font-size:14.5px;line-height:1.5}
+.fo-steps [aria-current="step"]{background:var(--band);border-color:var(--accent)}
+.fo-steps [aria-current="step"] i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fo-care{margin-top:16px;color:var(--muted);font-size:14.5px;max-width:92ch}
+.fo-care code{font:.92em var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.src-head{padding-top:76px}
+.src-head p{color:var(--muted);margin-top:12px;max-width:62ch}
+
+.mw{width:min(100%,520px);overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 22px 44px -24px rgba(8,28,18,.45)}
+.mw-bar{display:flex;align-items:center;gap:7px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--chrome);font-size:13px;font-weight:600}
+.mw-bar i{flex:none;width:11px;height:11px;border-radius:50%;background:#FF5F57}
+.mw-bar i:nth-child(2){background:#FEBC2E}
+.mw-bar i:nth-child(3){background:#28C840}
+.mw-bar span{flex:1;min-width:0;margin-right:47px;overflow:hidden;text-align:center;white-space:nowrap;text-overflow:ellipsis}
+.press{position:relative}
+.press::after{content:"";position:absolute;inset:-6px;border:2px solid var(--accent);border-radius:inherit;pointer-events:none;animation:fo-ring 1.6s ease-out infinite}
+@keyframes fo-ring{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.14)}}
+.fo-btn{display:inline-block;padding:7px 16px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--ink);font-weight:600;font-size:13.5px;line-height:1.35;text-align:center;white-space:nowrap}
+.fo-btn.press{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+span.fo-btn{opacity:.6}
+
+.fo-drag{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,44px);padding:60px 16px}
+.fo-app,.fo-folder{display:grid;justify-items:center;gap:9px;padding:10px;font-size:13px;font-weight:600}
+.fo-app{border:0;border-radius:16px;background:none}
+.fo-app svg{width:74px;height:74px}
+.fo-folder svg{width:84px;height:74px;color:var(--soft)}
+.fo-arrow{width:54px;height:16px;flex:none;color:var(--muted)}
+
+.fo-alert{width:min(100%,340px);padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 22px 44px -24px rgba(8,28,18,.45)}
+.fo-alert>svg{width:54px;height:54px}
+.fo-alert h3{margin-top:14px;font-size:1.02rem;line-height:1.35;overflow-wrap:anywhere}
+.fo-alert p{margin-top:8px;color:var(--muted);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.fo-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.fo-alert p.fo-nope{color:var(--error);font-weight:600}
+.fo-field{display:block;margin-top:10px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--muted);font-size:13px}
+
+.fo-set{display:grid;grid-template-columns:156px minmax(0,1fr);min-height:300px}
+.fo-side{display:grid;align-content:start;gap:15px;padding:16px 10px;border-right:1px solid var(--line);background:var(--chrome)}
+.fo-side u,.fo-main u{display:block;height:8px;border-radius:4px;background:var(--line);text-decoration:none}
+.fo-side u:nth-of-type(even){width:72%}
+.fo-side b{padding:7px 9px;border-radius:7px;background:var(--ink);color:var(--ground);font-size:12.5px;line-height:1.3}
+.fo-main{min-width:0;padding:18px 20px}
+.fo-main h3{font-size:1.05rem}
+.fo-main u{margin-top:12px}
+.fo-main u:nth-of-type(even){width:64%}
+.fo-main h4{margin:22px 0 9px;font-size:13.5px}
+.fo-block{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.45}
+.fo-block>span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.fo-main ol{margin:14px 0 0;padding:0;list-style:none;color:var(--muted);font-size:13px}
+.fo-side ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;color:var(--muted);font-size:12.5px}
+.fo-side li.on{color:var(--ink);font-weight:700}
+.fo-end{display:flex;justify-content:flex-end;gap:10px;margin-top:92px}
+
+.fo-term{min-height:250px;padding:14px 16px;background:#101D16;color:#E4EFE8;font:12.5px/1.9 var(--mono);overflow-wrap:anywhere}
+.fo-term b{color:#74D492;font-weight:600}
+.fo-term em{color:#A3BCFF;font-style:normal}
+.fo-key{margin-left:8px;padding:2px 12px;border:1px solid #A3BCFF;border-radius:6px;background:#A3BCFF;color:#101D16;font:600 12px/1.7 var(--mono);white-space:nowrap}
+.fo-key.press::after{border-color:#A3BCFF}
+
+.fo-done{display:grid;justify-items:center;gap:20px;width:100%}
+.fo-pr{display:grid;grid-template-columns:128px minmax(0,1fr);min-height:236px}
+.fo-pr>ul{margin:0;padding:12px 8px;list-style:none;border-right:1px solid var(--line);background:var(--band);font-size:12px}
+.fo-pr>ul li{padding:6px 8px;border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fo-pr>ul li.on{background:var(--tint);font-weight:700}
+.fo-pr>div{min-width:0;padding:10px 0;font:11.5px/1.5 var(--mono)}
+.fo-pr p{display:grid;grid-template-columns:auto 40px minmax(0,1fr);gap:8px;margin:0;padding:6px 12px}
+.fo-pr p span:first-child{color:var(--muted)}
+.fo-pr p b{font-weight:600}
+.fo-pr p.err{background:var(--f-level)}
+.fo-pr p.err b{color:var(--error)}
+.fo-pr p.wrn b{color:var(--warn)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@media (max-width:920px){
+  .fo-body{grid-template-columns:minmax(0,1fr)}
+  .fo-stage{min-height:440px}
+}
+@media (max-width:620px){
+  .fo-stage{padding:16px 12px;min-height:420px}
+  .fo-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .fo-ways button{padding:8px 4px;font-size:13.5px}
+  .fo-set,.fo-pr{grid-template-columns:minmax(0,1fr)}
+  .fo-side,.fo-pr>ul{display:none}
+  .fo-app svg{width:60px;height:60px}
+  .fo-folder svg{width:66px;height:60px}
+  .fo-arrow{width:30px}
+  .fo-pr p{grid-template-columns:auto 36px minmax(0,1fr);gap:6px;padding:6px 8px}
+}
+</style>
+
 <section class="in-hero wrap">
   <h1>Install <span class="hl">PulseReader</span></h1>
-  <p class="lede" id="lede">There’s no download yet, so you build it from source. Pick what you’re setting up, then work down the steps.</p>
-  <div class="downloads" id="downloads" hidden></div>
-  <p class="private" id="private-note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span><code>pulse_app</code>, <code>design</code> and <code>server</code> aren’t public on GitHub yet. The steps below work once they are.</span></p>
+  <p class="lede">Download PulseReader for your Mac, or build it from source on a Mac or Linux. Pick what you’re setting up.</p>
+  <div class="downloads">
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.dmg"><span>Download for Mac</span><span>.dmg, 18 MB</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.pkg"><span>Installer package</span><span>.pkg, 17 MB</span></a>
+  </div>
+  <p class="gate">macOS 12 or later, Apple silicon and Intel. macOS blocks the app the first time you open it: <a href="#first-open">see how to allow it</a>.</p>
   <div class="tabs" role="tablist" aria-label="What are you setting up?">
     <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" data-tab="mac">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="20" height="14" rx="2"/><path d="M2.5 25h27l-2.5-4h-22Z"/></svg>
@@ -233,36 +344,172 @@ h1{font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.02;letter-spacing:-.032em}
 </section>
 
 <!-- the app, on a Mac -->
-<div class="panel-tab wrap flow" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac">
+<div class="panel-tab wrap" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac">
+  <section class="fo" id="first-open" aria-labelledby="fo-title">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="fo-icon" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#C6E2CC"/><rect x="66" y="292" width="56" height="110" rx="12" fill="#4A5F54"/><rect x="194" y="206" width="56" height="196" rx="12" fill="#A8201A"/><rect x="262" y="130" width="56" height="272" rx="12" fill="#A8201A"/><rect x="390" y="320" width="56" height="82" rx="12" fill="#4A5F54"/><rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="#1D4DB8" stroke-width="28"/></symbol>
+    </svg>
+    <div class="fo-head">
+      <div>
+        <h2 id="fo-title">Getting past the <span class="hl">first warning</span></h2>
+        <p>PulseReader isn’t notarized by Apple yet, so macOS blocks it the first time you open it. You allow it once in System Settings. To practise first, press whatever is highlighted in the drawing below.</p>
+      </div>
+      <div class="fo-ways" role="group" aria-label="How did you get PulseReader?">
+        <button type="button" data-way="dmg" aria-pressed="true">Disk image</button>
+        <button type="button" data-way="pkg" aria-pressed="false">Installer</button>
+        <button type="button" data-way="brew" aria-pressed="false">Homebrew</button>
+      </div>
+    </div>
+    <div class="code fo-brew" id="fo-brew" hidden><pre><code>brew install --cask pulsereader/tap/pulsereader</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    <div class="fo-body">
+      <div class="fo-stage" id="fo-stage">
+        <div class="mw" data-screen="drag">
+          <div class="mw-bar"><i></i><i></i><i></i><span>PulseReader-macos.dmg</span></div>
+          <div class="fo-drag">
+            <button type="button" class="fo-app press" data-next aria-label="Drag PulseReader into Applications"><svg aria-hidden="true"><use href="#fo-icon"/></svg>PulseReader</button>
+            <svg class="fo-arrow" viewBox="0 0 54 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 8h50M44 2l8 6-8 6"/></svg>
+            <span class="fo-folder"><svg viewBox="0 0 84 74" fill="currentColor" aria-hidden="true"><path d="M8 10h22l8 8h38a4 4 0 0 1 4 4v40a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z"/></svg>Applications</span>
+          </div>
+        </div>
+        <div class="mw" data-screen="brew" hidden>
+          <div class="mw-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+          <div class="fo-term"><b>you@your-mac</b> ~ % brew install --cask pulsereader/tap/pulsereader <button type="button" class="fo-key press" data-next>Return ↵</button></div>
+        </div>
+        <div class="fo-alert" data-screen="alert-app" hidden>
+          <svg aria-hidden="true"><use href="#fo-icon"/></svg>
+          <h3>“PulseReader” Not Opened</h3>
+          <p>Apple could not verify “PulseReader” is free of malware that may harm your Mac or compromise your privacy.</p>
+          <div class="fo-row"><button type="button" class="fo-btn" data-nope>Move to Trash</button><button type="button" class="fo-btn press" data-next>Done</button></div>
+          <p class="fo-nope" role="alert" hidden>That would throw the app away. Press Done.</p>
+        </div>
+        <div class="fo-alert" data-screen="alert-pkg" hidden>
+          <svg aria-hidden="true"><use href="#fo-icon"/></svg>
+          <h3>“PulseReader-macos.pkg” Not Opened</h3>
+          <p>Apple could not verify “PulseReader-macos.pkg” is free of malware that may harm your Mac or compromise your privacy.</p>
+          <div class="fo-row"><button type="button" class="fo-btn" data-nope>Move to Trash</button><button type="button" class="fo-btn press" data-next>Done</button></div>
+          <p class="fo-nope" role="alert" hidden>That would throw the download away. Press Done.</p>
+        </div>
+        <div class="mw" data-screen="settings-app" hidden>
+          <div class="mw-bar"><i></i><i></i><i></i><span>System Settings</span></div>
+          <div class="fo-set">
+            <div class="fo-side" aria-hidden="true"><u></u><u></u><u></u><u></u><b>Privacy &amp; Security</b><u></u><u></u></div>
+            <div class="fo-main">
+              <h3>Privacy &amp; Security</h3>
+              <u></u><u></u>
+              <h4>Security</h4>
+              <div class="fo-block"><span>“PulseReader” was blocked to protect your Mac.</span><button type="button" class="fo-btn press" data-next>Open Anyway</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="mw" data-screen="settings-pkg" hidden>
+          <div class="mw-bar"><i></i><i></i><i></i><span>System Settings</span></div>
+          <div class="fo-set">
+            <div class="fo-side" aria-hidden="true"><u></u><u></u><u></u><u></u><b>Privacy &amp; Security</b><u></u><u></u></div>
+            <div class="fo-main">
+              <h3>Privacy &amp; Security</h3>
+              <u></u><u></u>
+              <h4>Security</h4>
+              <div class="fo-block"><span>“PulseReader-macos.pkg” was blocked to protect your Mac.</span><button type="button" class="fo-btn press" data-next>Open Anyway</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="fo-alert" data-screen="password" hidden>
+          <svg aria-hidden="true"><use href="#fo-icon"/></svg>
+          <h3>Allow this once</h3>
+          <p>macOS asks for your login password before it opens PulseReader.</p>
+          <span class="fo-field" aria-hidden="true">••••••••</span>
+          <div class="fo-row"><span class="fo-btn" aria-hidden="true">Cancel</span><button type="button" class="fo-btn press" data-next>OK</button></div>
+          <p>This is a drawing, so there’s nothing to type.</p>
+        </div>
+        <div class="mw" data-screen="installer" hidden>
+          <div class="mw-bar"><i></i><i></i><i></i><span>Install PulseReader</span></div>
+          <div class="fo-set">
+            <div class="fo-side" aria-hidden="true"><ol><li>Introduction</li><li>Destination</li><li class="on">Installation</li><li>Summary</li></ol></div>
+            <div class="fo-main">
+              <h3>Ready to install</h3>
+              <ol><li>PulseReader goes into your Applications folder.</li></ol>
+              <div class="fo-end"><span class="fo-btn" aria-hidden="true">Go Back</span><button type="button" class="fo-btn press" data-next>Install</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="fo-done" data-screen="app" hidden>
+          <div class="mw skin">
+            <div class="mw-bar"><i></i><i></i><i></i><span>PulseReader</span></div>
+            <div class="fo-pr">
+              <ul aria-hidden="true"><li class="on">checkout-api</li><li>payments</li><li>nginx</li></ul>
+              <div>
+                <p><span>14:32:04</span><b>INFO</b><span>cart loaded, 3 items</span></p>
+                <p><span>14:32:05</span><b>INFO</b><span>POST /checkout started</span></p>
+                <p class="wrn"><span>14:32:06</span><b>WARN</b><span>retrying charge, try 2</span></p>
+                <p class="err"><span>14:32:07</span><b>ERROR</b><span>payment gateway timed out</span></p>
+                <p><span>14:32:07</span><b>INFO</b><span>POST /checkout 502</span></p>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="fo-btn" data-again>Start again</button>
+        </div>
+      </div>
+      <ol class="fo-steps" data-list="dmg">
+        <li><button type="button" data-screen="drag" aria-current="step"><i>1</i><b>Drag it into Applications</b><span>Open the disk image you downloaded, then drag PulseReader onto Applications.</span></button></li>
+        <li><button type="button" data-screen="alert-app"><i>2</i><b>Open it, and let macOS stop it</b><span>Open PulseReader from Applications. When macOS blocks it, press Done, not Move to Trash.</span></button></li>
+        <li><button type="button" data-screen="settings-app"><i>3</i><b>Click Open Anyway</b><span>Open System Settings, then Privacy &amp; Security, and scroll to Security. The button stays for about an hour.</span></button></li>
+        <li><button type="button" data-screen="password"><i>4</i><b>Enter your password</b><span>If macOS asks again, choose Open Anyway. Type your login password and press OK.</span></button></li>
+        <li><button type="button" data-screen="app"><i>5</i><b>Open your first log</b><span>It opens normally from now on. A new version is blocked once too.</span></button></li>
+      </ol>
+      <ol class="fo-steps" data-list="pkg" hidden>
+        <li><button type="button" data-screen="alert-pkg" aria-current="step"><i>1</i><b>Open the installer, and let macOS stop it</b><span>Open the .pkg you downloaded. When macOS blocks it, press Done, not Move to Trash.</span></button></li>
+        <li><button type="button" data-screen="settings-pkg"><i>2</i><b>Click Open Anyway</b><span>Open System Settings, then Privacy &amp; Security, and scroll to Security. The button stays for about an hour.</span></button></li>
+        <li><button type="button" data-screen="password"><i>3</i><b>Enter your password</b><span>If macOS asks again, choose Open Anyway. Type your login password and press OK.</span></button></li>
+        <li><button type="button" data-screen="installer"><i>4</i><b>Finish installing</b><span>Follow the installer. It puts PulseReader in Applications.</span></button></li>
+        <li><button type="button" data-screen="app"><i>5</i><b>Open your first log</b><span>Open PulseReader from Applications. If macOS stops the app too, allow it the same way.</span></button></li>
+      </ol>
+      <ol class="fo-steps" data-list="brew" hidden>
+        <li><button type="button" data-screen="brew" aria-current="step"><i>1</i><b>Install it with Homebrew</b><span>Paste the command into Terminal and press Return.</span></button></li>
+        <li><button type="button" data-screen="alert-app"><i>2</i><b>Open it, and let macOS stop it</b><span>Open PulseReader from Applications. When macOS blocks it, press Done, not Move to Trash.</span></button></li>
+        <li><button type="button" data-screen="settings-app"><i>3</i><b>Click Open Anyway</b><span>Open System Settings, then Privacy &amp; Security, and scroll to Security. The button stays for about an hour.</span></button></li>
+        <li><button type="button" data-screen="password"><i>4</i><b>Enter your password</b><span>If macOS asks again, choose Open Anyway. Type your login password and press OK.</span></button></li>
+        <li><button type="button" data-screen="app"><i>5</i><b>Open your first log</b><span>It opens normally from now on. A new version is blocked once too.</span></button></li>
+      </ol>
+    </div>
+    <p class="fo-care">On macOS 14 or earlier you can instead Control-click PulseReader in Applications and choose Open. Do this only for a copy from this site or from <a href="https://github.com/PulseReader/PulseReader/releases/latest">PulseReader’s releases on GitHub</a>. To check a download, run <code>shasum -a 256</code> on the file and compare the result with the one shown beside it there.</p>
+    <p class="sr" id="fo-live" aria-live="polite"></p>
+  </section>
+
+  <div class="src-head">
+    <h2>Or build it <span class="hl">from source</span></h2>
+    <p>For the newest changes, or to work on PulseReader itself. Copying a command ticks its step.</p>
+  </div>
+
+  <div class="flow">
   <div>
     <ol class="steps">
       <li class="step">
-        <h2>Get the latest stable Rust</h2>
+        <h3>Get the latest stable Rust</h3>
         <p>PulseReader needs a very recent Rust: 1.97 is already too old. New to Rust? Install it from <a href="https://rustup.rs">rustup.rs</a> first.</p>
         <div class="code"><pre><code>rustup update stable</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
       <li class="step">
-        <h2>Get the code</h2>
+        <h3>Get the code</h3>
         <p>The app, its settings store and its design components go into one folder, laid out like this.</p>
         <div class="code"><pre><code>mkdir PulseReader &amp;&amp; cd PulseReader
-git clone https://github.com/PulseReader/pulse_app crates/pulse_app
+git clone https://github.com/PulseReader/PulseReader crates/pulse_app
 git clone https://github.com/PulseReader/pulse_settings crates/pulse_settings
 git clone https://github.com/PulseReader/design design</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
       <li class="step">
-        <h2>Add a workspace file</h2>
+        <h3>Add a workspace file</h3>
         <p>This lets Cargo build the three folders together.</p>
         <div class="code"><pre><code>printf '[workspace]\nresolver = "3"\nmembers = ["crates/pulse_app"]\n' > Cargo.toml</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
       <li class="step">
-        <h2>Fetch the libraries over HTTPS</h2>
+        <h3>Fetch the libraries over HTTPS</h3>
         <p>The project lists its libraries by their SSH addresses. These two lines fetch them over HTTPS instead, so you don’t need a GitHub SSH key.</p>
         <div class="code"><pre><code>git config --global url."https://github.com/PulseReader/".insteadOf \
     "ssh://git@github.com/PulseReader/"
 export CARGO_NET_GIT_FETCH_WITH_CLI=true</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
       <li class="step">
-        <h2>Build and open it</h2>
+        <h3>Build and open it</h3>
         <p>The first build takes a while. If it says the Metal compiler is missing, see <a href="#trouble">the fix below</a>.</p>
         <div class="code"><pre><code>cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
@@ -298,6 +545,7 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
       </ul>
     </div>
   </aside>
+  </div>
 </div>
 
 <!-- the app, on Linux -->
@@ -313,7 +561,7 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
         <h2>Get the code</h2>
         <p>The app, its settings store and its design components go into one folder, laid out like this.</p>
         <div class="code"><pre><code>mkdir PulseReader &amp;&amp; cd PulseReader
-git clone https://github.com/PulseReader/pulse_app crates/pulse_app
+git clone https://github.com/PulseReader/PulseReader crates/pulse_app
 git clone https://github.com/PulseReader/pulse_settings crates/pulse_settings
 git clone https://github.com/PulseReader/design design</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
@@ -450,6 +698,7 @@ sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type
   <div class="wrap">
     <h2>If something <span class="hl">goes wrong</span>.</h2>
     <div class="trouble">
+      <details><summary>macOS won’t open PulseReader</summary><p>That happens once with each new version. <a href="#first-open">Allow it in System Settings</a>.</p></details>
       <details><summary>Cargo can’t sign in to GitHub</summary><p>Run the HTTPS lines again in the same terminal. The <code>export</code> only lasts as long as that terminal.</p></details>
       <details><summary>The build asks for a newer Rust</summary><p>Run <code>rustup update stable</code>, then build again.</p></details>
       <details><summary>The Metal compiler is missing</summary><p>Install Xcode and open it once. On macOS 26, also run:</p><p><code class="own">xcodebuild -downloadComponent MetalToolchain</code></p><p>Or skip the compiler: add <code>"runtime_shaders"</code> to the <code>gpui_platform</code> features in <code>crates/pulse_app/Cargo.toml</code>.</p></details>
@@ -523,7 +772,7 @@ sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type
           <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
           <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>
           <a href="index.html#details"><b>Details</b><span>What else it does, and where it keeps things</span></a>
-          <a href="install.html"><b>Install</b><span>Build the app on a Mac or on Linux</span></a>
+          <a href="install.html"><b>Install</b><span>Download for Mac, or build it</span></a>
           <a href="pulse-server.html"><b>pulse-server</b><span>Let people read logs without giving them a shell</span></a>
           <a href="pulse-server.html#large"><b>Large logs</b><span>Indexed and searched on the server</span></a>
           <a href="install.html#server"><b>Run the server</b><span>Set it up on Linux, with its users and service</span></a>
@@ -599,18 +848,6 @@ $$('.site .logo rect:not([fill="none"])').forEach((r, i) => r.style.setProperty(
 $$('.foot-cmd .copy').forEach(b => b.addEventListener('click', () => copy(b.previousElementSibling.textContent, b)));
 
 /* ---------- install page ---------- */
-/* Set to true once pulse_app, design and server are public on GitHub: the note under the heading goes away. */
-const REPOS_PUBLIC = true;
-/* When there is something to download, list it here: {label:'Download for Mac', note:'31 MB', href:'https://…'} */
-const DOWNLOADS = [];
-
-if (REPOS_PUBLIC) $('#private-note').hidden = true;
-if (DOWNLOADS.length) {
-  $('#lede').textContent = 'Download PulseReader, or build it from source with the steps below.';
-  const box = $('#downloads'); box.hidden = false;
-  box.innerHTML = DOWNLOADS.map(d => `<a href="${esc(d.href)}"><span>${esc(d.label)}</span><span>${esc(d.note || '')}</span></a>`).join('');
-}
-
 (() => {
   const TABS = ['mac', 'linux', 'server'];
   let done = {};
@@ -673,7 +910,8 @@ if (DOWNLOADS.length) {
       $('#panel-' + tab.dataset.tab).hidden = !on;
     }
   }
-  const fromHash = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : null; };
+  const fromHash = () => { const h = location.hash.slice(1); if (h === 'first-open') return 'mac'; return TABS.includes(h) ? h : null; };
+  const toGuide = () => $('#first-open').scrollIntoView({block:'start'});
   for (const tab of tabs) {
     tab.addEventListener('click', () => { pick(tab.dataset.tab); try { history.replaceState(null, '', '#' + tab.dataset.tab); } catch {} });
     tab.addEventListener('keydown', e => {
@@ -685,8 +923,46 @@ if (DOWNLOADS.length) {
     });
   }
   pick(fromHash() || own());
+  if (location.hash === '#first-open') requestAnimationFrame(toGuide);
   /* following such a link while already here (from the footer, say) brings the chooser back into view */
-  addEventListener('hashchange', () => { const name = fromHash(); if (!name) return; pick(name); $('.tabs').scrollIntoView({block:'start'}); });
+  addEventListener('hashchange', () => { const name = fromHash(); if (!name) return; pick(name); if (location.hash === '#first-open') toGuide(); else $('.tabs').scrollIntoView({block:'start'}); });
+})();
+
+(() => {
+  const guide = $('#first-open');
+  const stage = $('#fo-stage'), live = $('#fo-live');
+  const lists = [...guide.querySelectorAll('.fo-steps')], ways = [...guide.querySelectorAll('.fo-ways button')];
+  let list = lists[0], at = 0;
+  function go(n, {focus = false, say = true} = {}) {
+    const steps = [...list.querySelectorAll('button')];
+    at = Math.max(0, Math.min(n, steps.length - 1));
+    const name = steps[at].dataset.screen;
+    steps.forEach((s, i) => i === at ? s.setAttribute('aria-current', 'step') : s.removeAttribute('aria-current'));
+    let shown = null;
+    for (const screen of stage.children) {
+      screen.hidden = screen.dataset.screen !== name;
+      if (!screen.hidden) shown = screen;
+      const nope = screen.querySelector('.fo-nope'); if (nope) nope.hidden = true;
+    }
+    if (say) live.textContent = `Step ${at + 1} of ${steps.length}: ${steps[at].querySelector('b').textContent}`;
+    if (focus) shown.querySelector('[data-next], [data-again]').focus({preventScroll:true});
+  }
+  for (const way of ways) way.addEventListener('click', () => {
+    ways.forEach(w => w.setAttribute('aria-pressed', w === way));
+    lists.forEach(l => l.hidden = l.dataset.list !== way.dataset.way);
+    list = lists.find(l => l.dataset.list === way.dataset.way);
+    $('#fo-brew').hidden = way.dataset.way !== 'brew';
+    go(0);
+  });
+  for (const l of lists) l.querySelectorAll('button').forEach((s, i) => s.addEventListener('click', () => go(i)));
+  stage.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-nope')) button.closest('.fo-alert').querySelector('.fo-nope').hidden = false;
+    if (button.hasAttribute('data-next')) go(at + 1, {focus:true});
+    if (button.hasAttribute('data-again')) go(0, {focus:true});
+  });
+  go(0, {say:false});
 })();
 
 /* ---------- footer: the pulse keeps beating, and the app icon beats with it ---------- */
