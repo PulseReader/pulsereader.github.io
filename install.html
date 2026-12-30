@@ -213,6 +213,10 @@ h1{font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.02;letter-spacing:-.032em}
 
 <style>
 .gate{margin-top:14px;color:var(--muted);font-size:15px;max-width:66ch}
+.gate code{font:.9em var(--mono);color:var(--ink)}
+.get{padding-top:44px}
+.get>p:not(.gate){color:var(--muted);margin-top:12px;max-width:62ch}
+.get .code{max-width:640px}
 .fo{padding-top:60px;scroll-margin-top:12px}
 .fo-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
 .fo-head>div:first-child{flex:1 1 420px;min-width:0}
@@ -321,7 +325,7 @@ span.fo-btn{opacity:.6}
 
 <section class="in-hero wrap">
   <h1>Install <span class="hl">PulseReader</span></h1>
-  <p class="lede">Download PulseReader for your Mac, or build it from source on a Mac or Linux. Pick what you’re setting up.</p>
+  <p class="lede">Download PulseReader for your Mac or Linux, or build it from source. Pick what you’re setting up.</p>
   <div class="downloads">
     <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.dmg"><span>Download for Mac</span><span>.dmg, 18 MB</span></a>
     <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.pkg"><span>Installer package</span><span>.pkg, 17 MB</span></a>
@@ -549,7 +553,29 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
 </div>
 
 <!-- the app, on Linux -->
-<div class="panel-tab wrap flow" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+<div class="panel-tab wrap" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+  <section class="get" aria-labelledby="get-linux">
+    <h2 id="get-linux">Download it for <span class="hl">Linux</span></h2>
+    <p>For Ubuntu 22.04, Debian 12, Fedora 36 or later. On GNOME the app runs through XWayland, so its window has a title bar.</p>
+    <div class="downloads">
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-x86_64.deb"><span>Debian or Ubuntu</span><span>.deb, x86_64</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-aarch64.deb"><span>Debian or Ubuntu</span><span>.deb, arm64</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-x86_64.tar.gz"><span>Any distribution</span><span>.tar.gz, x86_64</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-aarch64.tar.gz"><span>Any distribution</span><span>.tar.gz, arm64</span></a>
+    </div>
+    <p class="gate">On Debian or Ubuntu, install the package you downloaded. On arm64 the name ends in aarch64.</p>
+    <div class="code"><pre><code>sudo apt install ./PulseReader-linux-x86_64.deb</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    <p class="gate">On other systems, unpack the archive and run its script, which installs into <code>~/.local</code>.</p>
+    <div class="code"><pre><code>tar -xzf PulseReader-linux-x86_64.tar.gz
+./PulseReader/install.sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+  </section>
+
+  <div class="src-head">
+    <h2>Or build it <span class="hl">from source</span></h2>
+    <p>For the newest changes, or to work on PulseReader itself. Copying a command ticks its step.</p>
+  </div>
+
+  <div class="flow">
   <div>
     <ol class="steps">
       <li class="step">
@@ -608,6 +634,7 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
       </ul>
     </div>
   </aside>
+  </div>
 </div>
 
 <!-- pulse-server, on a Linux server -->

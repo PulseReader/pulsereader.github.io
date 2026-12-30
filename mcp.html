@@ -486,7 +486,7 @@ code.nw{white-space:nowrap}
       <div>
         <h2>Set it up <span class="hl">in your app</span>.</h2>
         <p>It is one program for macOS or Linux, and you don’t need Rust or the PulseReader app. You choose what it may read.</p>
-        <p class="soon" id="mcp-private">Not published yet: the downloads will be on the releases page with the first release.</p>
+        <p>Downloads are on the <a href="https://github.com/PulseReader/pulse_mcp/releases/latest">releases page</a>.</p>
       </div>
       <div>
         <div class="ask" role="group" aria-label="Which app do you use?">
@@ -496,19 +496,21 @@ code.nw{white-space:nowrap}
         </div>
         <div class="pane" data-pane="desktop">
           <ol class="steps3">
-            <li><span>Download <code>pulsereader-&lt;version&gt;-macos.mcpb</code>.</span></li>
+            <li><span>Download <code>pulsereader-&lt;version&gt;-macos.mcpb</code> from the releases page.</span></li>
             <li><span>Double-click it and click Install.</span></li>
             <li><span>Choose the log folders or files Claude may read. For a server, type something like <code>web1:/var/log/myapp</code>.</span></li>
           </ol>
           <p class="quiet">To change these later, open Settings, then Extensions.</p>
         </div>
         <div class="pane" data-pane="code" hidden>
-          <p>Unpack <code>pulse-mcp-&lt;version&gt;-&lt;system&gt;.tar.gz</code>, put <code>pulse-mcp</code> somewhere it can stay, then add it with what it may read:</p>
-          <div class="code"><pre><code>claude mcp add pulsereader -- ~/bin/pulse-mcp ~/logs --ssh web1:/var/log/myapp</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+          <p>Install it with Homebrew, then add it with what it may read:</p>
+          <div class="code"><pre><code>brew install pulsereader/tap/pulse-mcp
+claude mcp add pulsereader -- "$(brew --prefix)/bin/pulse-mcp" ~/logs --ssh web1:/var/log/myapp</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+          <p>Without Homebrew, unpack <code>pulse-mcp-&lt;version&gt;-&lt;system&gt;.tar.gz</code> and give the path where you put <code>pulse-mcp</code>.</p>
           <p class="quiet">Everything after the program’s path is what it may read.</p>
         </div>
         <div class="pane" data-pane="other" hidden>
-          <p>For an app that takes MCP servers in a config file:</p>
+          <p>For an app that takes MCP servers in a config file. After <code>brew install pulsereader/tap/pulse-mcp</code>, the program is <code>/opt/homebrew/bin/pulse-mcp</code> on Apple silicon and <code>/usr/local/bin/pulse-mcp</code> on Intel Macs.</p>
           <div class="code"><pre><code>{
   "mcpServers": {
     "pulsereader": {

@@ -522,14 +522,16 @@ fields = []</pre>
     <div>
       <h2>Install it on <span class="hl">macOS or Linux</span>.</h2>
       <p>Apple silicon and Intel Macs, and Linux on x86_64 or arm64 with glibc 2.17 or newer.</p>
-      <p class="soon" id="tui-private">Not published yet: these commands will work once the first release is out.</p>
     </div>
     <div>
+      <p>With Homebrew:</p>
+      <div class="code"><pre><code>brew install pulsereader/tap/pulse-tui</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      <p>Or with the install script:</p>
       <div class="code"><pre><code>curl -fsSL https://raw.githubusercontent.com/PulseReader/pulse_tui/main/install.sh | sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       <p>That puts <code>pulse-tui</code> in <code>~/.local/bin</code>. For another folder, or a particular version:</p>
       <div class="code"><pre><code>curl -fsSL https://raw.githubusercontent.com/PulseReader/pulse_tui/main/install.sh | PULSE_TUI_INSTALL=/usr/local/bin PULSE_TUI_VERSION=0.1.0 sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       <dl class="spec">
-        <div><dt>Updating</dt><dd>Run the same command again. On a Mac, prefer it to a browser download, which macOS may block because the build isn’t notarized.</dd></div>
+        <div><dt>Updating</dt><dd>With Homebrew, run <code>brew upgrade pulse-tui</code>. Otherwise run the same command again. On a Mac, prefer it to a browser download, which macOS may block because the build isn’t notarized.</dd></div>
         <div><dt>What it keeps</dt><dd>Saved projects and hidden columns, in <code>~/Library/Application Support/PulseReader TUI</code> on macOS or <code>~/.local/share/pulsereader-tui</code> on Linux. No passwords are written there.</dd></div>
         <div><dt>Passwords</dt><dd>Kept in the system keychain. Linux needs a keyring such as GNOME Keyring or KWallet, or you are asked each time.</dd></div>
         <div><dt>The desktop app</dt><dd>Separate. They don’t share projects or saved passwords.</dd></div>
