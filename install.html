@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install PulseReader</title>
+<meta name="description" content="Build PulseReader on a Mac or Linux, and set up pulse-server on a Linux server.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23C6E2CC'/%3E%3Crect x='66' y='292' width='56' height='110' rx='12' fill='%234A5F54'/%3E%3Crect x='390' y='320' width='56' height='82' rx='12' fill='%234A5F54'/%3E%3Crect x='194' y='206' width='56' height='196' rx='12' fill='%23A8201A'/%3E%3Crect x='262' y='130' width='56' height='272' rx='12' fill='%23A8201A'/%3E%3Crect x='150' y='76' width='212' height='372' rx='36' fill='none' stroke='%231D4DB8' stroke-width='28'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<style>
+/* PulseReader's own theme tokens (design/src/theme.rs). Layout: one wide column, the working window is the hero. */
+/* The page is a few steps lighter than the app, so the app's own window (class "skin", exact theme.rs values) stands apart from it. */
+:root{--ground:#FBFEFC;--card:#FFFFFF;--band:#F2FAF4;--chrome:#EAF6ED;--brand:#E5F4EA;--ink:#1C3428;--muted:#557060;--line:#D3E8DA;--accent:#3A6BE0;--tint:#E6EDFD;--on-accent:#FFFFFF;--error:#C2362D;--warn:#855600;--fatal:#7A4BB4;--hit:#FFE99C;--hit-ink:#1C3428;--veil:rgba(233,245,236,.6);--f-time:#D0ECD6;--f-level:#FFE4C2;--f-message:#D9E4FD;--f-other:#EDF2EE;
+--edge:#325846;--face:#FFFFFF;--side:#DDF1E2;--side2:#C8E7D0;--soft:#7C9FF2;--soft-side:#5B82DE;--bar:#93AE9F;--bar-side:#7A9787;--live:#2E9E55;
+--ui:"Spline Sans","Helvetica Neue",system-ui,sans-serif;--mono:"Spline Sans Mono",Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#17261E;--card:#1F3228;--band:#1D2F25;--chrome:#22372B;--brand:#223629;--ink:#ECF6EF;--muted:#B3C9BC;--line:#375446;--accent:#B6CAFF;--tint:#2F426D;--on-accent:#132019;--error:#FFAEA3;--warn:#F5D07E;--fatal:#D6BDFB;--hit:#F3D07A;--hit-ink:#132019;--veil:rgba(29,47,37,.62);--f-time:#2F5C3D;--f-level:#6E4B1B;--f-message:#32498A;--f-other:#2F4137;
+--edge:#BFD8C9;--face:#2A4134;--side:#1F3328;--side2:#18291F;--soft:#9DB5FF;--soft-side:#6F89D6;--bar:#86A596;--bar-side:#678576;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#17261E;--card:#1F3228;--band:#1D2F25;--chrome:#22372B;--brand:#223629;--ink:#ECF6EF;--muted:#B3C9BC;--line:#375446;--accent:#B6CAFF;--tint:#2F426D;--on-accent:#132019;--error:#FFAEA3;--warn:#F5D07E;--fatal:#D6BDFB;--hit:#F3D07A;--hit-ink:#132019;--veil:rgba(29,47,37,.62);--f-time:#2F5C3D;--f-level:#6E4B1B;--f-message:#32498A;--f-other:#2F4137;
+--edge:#BFD8C9;--face:#2A4134;--side:#1F3328;--side2:#18291F;--soft:#9DB5FF;--soft-side:#6F89D6;--bar:#86A596;--bar-side:#678576;color-scheme:dark}
+.skin{--ground:#FFFFFF;--card:#FFFFFF;--band:#EAF5EC;--chrome:#DCEDE0;--brand:#C6E2CC;--ink:#12241B;--muted:#4A5F54;--line:#A9CBB2;--accent:#1D4DB8;--tint:#D5E0FA;--on-accent:#FFFFFF;--error:#A8201A;--warn:#7A4F00;--fatal:#6B3FA0;--hit:#FFE07A;--hit-ink:#12241B;--veil:rgba(220,237,224,.56);--f-time:#BFE3C6;--f-level:#FFD9A8;--f-message:#C9D8FB;--f-other:#E6EBE8;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .skin{--ground:#101D16;--card:#101D16;--band:#182B20;--chrome:#1A3024;--brand:#24483A;--ink:#E4EFE8;--muted:#A3B8AB;--line:#35584A;--accent:#A3BCFF;--tint:#2A3C66;--on-accent:#101D16;--error:#FF9E91;--warn:#F0C46C;--fatal:#CDB0FA;--hit:#F0C46C;--hit-ink:#101D16;--veil:rgba(26,48,36,.56);--f-time:#2C5A3A;--f-level:#6B4716;--f-message:#2F4682;--f-other:#2A3A32}}
+:root[data-theme="dark"] .skin{--ground:#101D16;--card:#101D16;--band:#182B20;--chrome:#1A3024;--brand:#24483A;--ink:#E4EFE8;--muted:#A3B8AB;--line:#35584A;--accent:#A3BCFF;--tint:#2A3C66;--on-accent:#101D16;--error:#FF9E91;--warn:#F0C46C;--fatal:#CDB0FA;--hit:#F0C46C;--hit-ink:#101D16;--veil:rgba(26,48,36,.56);--f-time:#2C5A3A;--f-level:#6B4716;--f-message:#2F4682;--f-other:#2A3A32}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--ui)}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.018em;font-weight:600}
+h2{font-size:clamp(1.85rem,3.6vw,2.75rem);line-height:1.08}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:3px}
+.wrap{width:min(1240px,100% - 32px);margin-inline:auto}
+.muted{color:var(--muted)}
+.grow{flex:1}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{border:1px solid var(--muted);background:transparent;border-radius:6px;padding:9px 16px;font-weight:600;line-height:1.2}
+.btn:hover{background:var(--band)}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:4px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{border:0;background:none;padding:2px 0;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- motion shared by the sections ---------- */
+.hl{background:linear-gradient(var(--hit),var(--hit)) no-repeat 0 62%/0% 84%;border-radius:.16em;padding:0 .1em;margin:0 -.1em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .7s cubic-bezier(.2,.8,.2,1),color .25s .2s}
+.hl.on{background-size:100% 84%;color:var(--hit-ink)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.site .logo rect:not([fill="none"]){transform-box:fill-box;transform-origin:50% 100%;animation:pulse .7s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0s)}
+.site .logo:hover rect:not([fill="none"]){animation-name:pulse-again}
+@keyframes pulse{from{transform:scaleY(.15)}}
+@keyframes pulse-again{from{transform:scaleY(.15)}}
+.btn,.trail li button,.chips button,.spans label{transition:transform .18s cubic-bezier(.3,1.6,.5,1),background-color .15s,border-color .15s,box-shadow .15s}
+.btn:hover,.trail li button:hover,.chips button:hover{transform:translateY(-2px)}
+.btn:active,.trail li button:active,.chips button:active{transform:translateY(0) scale(.97)}
+.spans label:hover{transform:translateY(-3px)}
+.ping{animation:ping 1.2s ease-out}
+@keyframes ping{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}
+.try-head{padding:clamp(56px,8vw,104px) 0 16px}
+.try-head .intro-line{color:var(--muted);max-width:62ch;margin-top:12px;font-size:1.05rem}
+.parsed.anim b{animation:token .5s both;animation-delay:calc(var(--i)*90ms)}
+@keyframes token{from{background-color:transparent}}
+#parsed-fields.anim tr{animation:rise .45s both;animation-delay:calc(var(--i)*70ms)}
+.wire{margin:0 0 34px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.wire svg{display:block;width:100%;height:auto;font-family:var(--mono)}
+.wire figcaption{color:var(--muted);font-size:14px;margin:8px 4px 0}
+.cmd code.typing::after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:2px;vertical-align:-.2em;background:var(--accent);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hl{background-size:100% 84%;color:var(--hit-ink)}}
+
+/* ways into the other pages */
+.to-server{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:34px;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.to-server:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.to-server>span:first-child{max-width:70ch}
+.run-more a{text-decoration:none}
+
+/* a layer note waiting off to the side must not make a narrow page scroll sideways */
+.stage,.show.static .stage{overflow-x:clip}
+</style>
+</head>
+<body>
+
+<style>
+.site{position:sticky;top:0;z-index:30;background:var(--brand);border-bottom:1px solid var(--line)}
+.site .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.12rem;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.logo svg{width:24px;height:25px;flex:none}
+.site nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.site nav a{color:var(--ink);text-decoration:none;padding:6px 11px;border-radius:5px;font-weight:500;font-size:15px;white-space:nowrap}
+.site nav a:hover{background:var(--chrome)}
+.site nav a.page{border:1px solid var(--line);background:var(--ground);border-radius:999px;padding:5px 13px}
+.site nav a.page:hover{border-color:var(--accent)}
+.site nav a.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.site nav a.go:hover{filter:brightness(1.08)}
+.site nav a.page[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.round{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--ground);border-radius:50%;flex:none}
+.round svg{width:17px;height:17px}
+@media (max-width:1100px){.site nav a:not(.keep){display:none}}
+@media (max-width:760px){.site nav a.mid{display:none}}
+@media (max-width:500px){.site .wrap{gap:8px}.site nav{gap:3px}.site nav a{padding:6px 7px;font-size:14px}.site nav a.page{padding:5px 10px}.logo{font-size:1.02rem;gap:7px}}
+@media (max-width:470px){.site .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:370px){.site .wrap{gap:6px}.site nav a{font-size:13px}.site nav a.page{padding:5px 7px}}
+@media (max-width:369px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+</style>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html#top"><svg viewBox="48 48 416 428" aria-hidden="true"><rect x="66" y="292" width="56" height="110" rx="12" fill="var(--muted)"/><rect x="390" y="320" width="56" height="82" rx="12" fill="var(--muted)"/><rect x="194" y="206" width="56" height="196" rx="12" fill="var(--error)"/><rect x="262" y="130" width="56" height="272" rx="12" fill="var(--error)"/><rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="var(--accent)" stroke-width="28"/></svg><span>PulseReader</span></a>
+    <nav aria-label="Site">
+      <a href="index.html#try">Try it</a>
+      <a href="index.html#themes">Light and dark</a>
+      <a href="index.html#formats">Formats</a>
+      <a href="index.html#servers">Servers</a>
+      <a class="keep page mid" href="tui.html">Terminal</a>
+      <a class="keep page mid" href="mcp.html">MCP</a>
+      <a class="keep page" href="pulse-server.html">pulse-server</a>
+      <a class="keep page" href="https://github.com/PulseReader" target="_blank" rel="noopener">GitHub</a>
+      <a class="keep page go" href="install.html" aria-current="page">Install</a>
+    </nav>
+    <button class="round" id="theme" type="button" aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="top">
+<style>
+.in-hero{padding:clamp(40px,6vw,72px) 0 0}
+h1{font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.02;letter-spacing:-.032em}
+.lede{color:var(--muted);font-size:clamp(1.02rem,1.3vw,1.18rem);max-width:58ch;margin-top:16px}
+.private{display:flex;gap:11px;align-items:flex-start;max-width:720px;margin-top:20px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:500}
+.private svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--warn)}
+.downloads{display:grid;gap:8px;margin-top:22px;max-width:360px}
+.downloads a{display:flex;justify-content:space-between;gap:12px;text-decoration:none;border:1px solid var(--muted);border-radius:999px;padding:11px 20px;font-weight:600;color:var(--ink)}
+.downloads a:first-child{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:30px;max-width:720px}
+.tabs button{display:flex;align-items:center;gap:13px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);line-height:1.25;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.tabs button:hover{border-color:var(--accent)}
+.tabs button[aria-selected="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--band)}
+.tabs svg{width:30px;height:30px;flex:none;color:var(--ink)}
+.tabs b{display:block}
+.tabs small{display:block;color:var(--muted);font-size:13.5px}
+
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:56px;align-items:start;padding-top:44px;padding-bottom:80px}
+.steps{list-style:none;margin:0;padding:0}
+.step{position:relative;padding:0 0 38px 64px;min-width:0}
+.step:last-child{padding-bottom:0}
+.step::before,.step::after{content:"";position:absolute;left:18px;top:44px;bottom:6px;width:3px;border-radius:2px;background:var(--line)}
+.step::after{background:var(--accent);transform:scaleY(0);transform-origin:50% 0;transition:transform .5s cubic-bezier(.3,.6,.2,1)}
+.step.done::after{transform:scaleY(1)}
+.step:last-child::before,.step:last-child::after{display:none}
+.node{position:absolute;left:0;top:0;width:39px;height:39px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);font-weight:700;transition:background-color .2s,border-color .2s,transform .2s cubic-bezier(.3,1.6,.5,1)}
+.node:hover{border-color:var(--accent);transform:scale(1.08)}
+.step.done .node{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.blip{position:absolute;left:39px;top:8px;width:24px;height:24px;overflow:visible;pointer-events:none}
+.blip path{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60}
+.step.beat .blip path{animation:blip .7s ease-out forwards}
+@keyframes blip{0%{stroke-dashoffset:60;opacity:1}60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.step h2{font-size:1.28rem;line-height:1.3;padding-top:6px}
+.step p{color:var(--muted);margin-top:8px;max-width:66ch}
+.step p code,.side code,.trouble code{font:.9em var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.code{display:flex;align-items:flex-start;gap:10px;margin-top:14px;background:var(--band);border:1px solid var(--line);border-radius:10px;padding:9px 9px 9px 15px}
+.code pre{margin:0;flex:1;min-width:0;overflow-x:auto;font:13.5px/1.75 var(--mono);padding:3px 0 3px;tab-size:4}
+.code .btn{flex:none;background:var(--card)}
+.extra{margin:34px 0 0 64px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.extra h3{font-size:1.05rem}
+.extra p{color:var(--muted);margin-top:6px;max-width:66ch}
+.extra p code{font:.9em var(--mono);color:var(--ink)}
+.extra+.extra{margin-top:14px}
+
+.side{position:sticky;top:84px;display:grid;gap:22px}
+.meter{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.meter svg{width:56px;height:56px;flex:none}
+.meter rect.bar{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.12);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.meter b{display:block;font-size:1.02rem}
+.meter span{display:block;color:var(--muted);font-size:13.5px;line-height:1.4}
+.side h3{font-size:.98rem}
+.side ul{margin:8px 0 0;padding:0;list-style:none}
+.side li{padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;color:var(--muted)}
+.side li b{display:block;color:var(--ink);font-weight:600}
+
+.sec{padding:clamp(56px,8vw,96px) 0}
+.sec.band{background:var(--band)}
+.sec h2{margin-bottom:22px}
+.trouble{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.trouble details{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 18px}
+.trouble summary{cursor:pointer;font-weight:600;padding:14px 0;list-style-position:inside}
+.trouble details[open] summary{border-bottom:1px solid var(--line)}
+.trouble details p{color:var(--muted);padding:12px 0 16px}
+.trouble details p+p{margin-top:-6px;padding-top:0}
+.trouble .own{display:block;overflow-x:auto;white-space:nowrap;background:var(--band);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+
+@media (max-width:920px){
+  .flow{display:flex;flex-direction:column;gap:30px;align-items:stretch}
+  .side{display:contents}
+  .meter{order:-2}
+  .need{order:-1}
+  .trouble{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:620px){
+  .tabs{grid-template-columns:minmax(0,1fr)}
+  .step{padding-left:48px}
+  .step::before,.step::after{left:13px;top:36px}
+  .node{width:30px;height:30px;font-size:13px}
+  .blip{left:28px;top:3px}
+  .step h2{padding-top:2px;font-size:1.14rem}
+  .code{flex-direction:column;align-items:stretch;padding:10px 12px}
+  .code .btn{align-self:flex-end}
+  .extra{margin-left:0}
+}
+</style>
+
+<section class="in-hero wrap">
+  <h1>Install <span class="hl">PulseReader</span></h1>
+  <p class="lede" id="lede">There’s no download yet, so you build it from source. Pick what you’re setting up, then work down the steps.</p>
+  <div class="downloads" id="downloads" hidden></div>
+  <p class="private" id="private-note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span><code>pulse_app</code>, <code>design</code> and <code>server</code> aren’t public on GitHub yet. The steps below work once they are.</span></p>
+  <div class="tabs" role="tablist" aria-label="What are you setting up?">
+    <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" data-tab="mac">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="7" width="20" height="14" rx="2"/><path d="M2.5 25h27l-2.5-4h-22Z"/></svg>
+      <span><b>Mac</b><small>The app</small></span>
+    </button>
+    <button type="button" role="tab" id="tab-linux" aria-controls="panel-linux" data-tab="linux">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="3"/><path d="M3 11h26M8 16l4 3-4 3M15 22h7"/></svg>
+      <span><b>Linux</b><small>The app</small></span>
+    </button>
+    <button type="button" role="tab" id="tab-server" aria-controls="panel-server" data-tab="server">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="22" height="9" rx="2"/><rect x="5" y="18" width="22" height="9" rx="2"/><path d="M10 9.500h.01M10 22.500h.01M16 9.500h6M16 22.500h6"/></svg>
+      <span><b>Log server</b><small>pulse-server</small></span>
+    </button>
+  </div>
+</section>
+
+<!-- the app, on a Mac -->
+<div class="panel-tab wrap flow" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac">
+  <div>
+    <ol class="steps">
+      <li class="step">
+        <h2>Get the latest stable Rust</h2>
+        <p>PulseReader needs a very recent Rust: 1.97 is already too old. New to Rust? Install it from <a href="https://rustup.rs">rustup.rs</a> first.</p>
+        <div class="code"><pre><code>rustup update stable</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Get the code</h2>
+        <p>The app, its settings store and its design components go into one folder, laid out like this.</p>
+        <div class="code"><pre><code>mkdir PulseReader &amp;&amp; cd PulseReader
+git clone https://github.com/PulseReader/pulse_app crates/pulse_app
+git clone https://github.com/PulseReader/pulse_settings crates/pulse_settings
+git clone https://github.com/PulseReader/design design</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Add a workspace file</h2>
+        <p>This lets Cargo build the three folders together.</p>
+        <div class="code"><pre><code>printf '[workspace]\nresolver = "3"\nmembers = ["crates/pulse_app"]\n' > Cargo.toml</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Fetch the libraries over HTTPS</h2>
+        <p>The project lists its libraries by their SSH addresses. These two lines fetch them over HTTPS instead, so you don’t need a GitHub SSH key.</p>
+        <div class="code"><pre><code>git config --global url."https://github.com/PulseReader/".insteadOf \
+    "ssh://git@github.com/PulseReader/"
+export CARGO_NET_GIT_FETCH_WITH_CLI=true</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Build and open it</h2>
+        <p>The first build takes a while. If it says the Metal compiler is missing, see <a href="#trouble">the fix below</a>.</p>
+        <div class="code"><pre><code>cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+    </ol>
+    <div class="extra">
+      <h3>With its icon in the Dock</h3>
+      <p>This builds a debug copy and opens it as <code>PulseReader.app</code>.</p>
+      <div class="code"><pre><code>crates/pulse_app/scripts/run-mac.sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    </div>
+    <div class="extra">
+      <h3>Updating later</h3>
+      <div class="code"><pre><code>for r in crates/pulse_app crates/pulse_settings design; do git -C $r pull; done
+cargo update
+cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="meter"></div>
+    <div class="need">
+      <h3>You need</h3>
+      <ul>
+        <li><b>macOS</b></li>
+        <li><b>Xcode</b>The full app, for its Metal compiler. It brings Git and a C compiler too</li>
+        <li><b>The latest stable Rust</b></li>
+      </ul>
+    </div>
+    <div class="keeps">
+      <h3>Where it keeps things</h3>
+      <ul>
+        <li><b>Projects and settings</b>A database on your Mac</li>
+        <li><b>Passwords</b>Your Keychain</li>
+        <li><b>Its own log</b><code>~/Library/Logs/PulseReader/engine.log</code></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<!-- the app, on Linux -->
+<div class="panel-tab wrap flow" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+  <div>
+    <ol class="steps">
+      <li class="step">
+        <h2>Get the latest stable Rust</h2>
+        <p>PulseReader needs a very recent Rust: 1.97 is already too old. New to Rust? Install it from <a href="https://rustup.rs">rustup.rs</a> first. You also need a C compiler.</p>
+        <div class="code"><pre><code>rustup update stable</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Get the code</h2>
+        <p>The app, its settings store and its design components go into one folder, laid out like this.</p>
+        <div class="code"><pre><code>mkdir PulseReader &amp;&amp; cd PulseReader
+git clone https://github.com/PulseReader/pulse_app crates/pulse_app
+git clone https://github.com/PulseReader/pulse_settings crates/pulse_settings
+git clone https://github.com/PulseReader/design design</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Add a workspace file</h2>
+        <p>This lets Cargo build the three folders together.</p>
+        <div class="code"><pre><code>printf '[workspace]\nresolver = "3"\nmembers = ["crates/pulse_app"]\n' > Cargo.toml</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Fetch the libraries over HTTPS</h2>
+        <p>The project lists its libraries by their SSH addresses. These two lines fetch them over HTTPS instead, so you don’t need a GitHub SSH key.</p>
+        <div class="code"><pre><code>git config --global url."https://github.com/PulseReader/".insteadOf \
+    "ssh://git@github.com/PulseReader/"
+export CARGO_NET_GIT_FETCH_WITH_CLI=true</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Build and open it</h2>
+        <p>The app is set up for X11 and Wayland. If the build stops on a missing library, install that library’s development package and run it again.</p>
+        <div class="code"><pre><code>cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+    </ol>
+    <div class="extra">
+      <h3>Updating later</h3>
+      <div class="code"><pre><code>for r in crates/pulse_app crates/pulse_settings design; do git -C $r pull; done
+cargo update
+cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="meter"></div>
+    <div class="need">
+      <h3>You need</h3>
+      <ul>
+        <li><b>Git and a C compiler</b></li>
+        <li><b>The latest stable Rust</b></li>
+        <li><b>GPUI’s system libraries</b>For X11 or Wayland, Vulkan and fonts</li>
+      </ul>
+    </div>
+    <div class="keeps">
+      <h3>Where it keeps things</h3>
+      <ul>
+        <li><b>Projects and settings</b>A database on your computer</li>
+        <li><b>Passwords</b>Your desktop’s keyring (Secret Service)</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<!-- pulse-server, on a Linux server -->
+<div class="panel-tab wrap flow" id="panel-server" role="tabpanel" aria-labelledby="tab-server" hidden>
+  <div>
+    <ol class="steps">
+      <li class="step">
+        <h2>Build pulse-server</h2>
+        <p>Rust 1.89 or newer and a C compiler. Build on the server, or on a machine with the same processor and a Linux that isn’t newer than the server’s.</p>
+        <div class="code"><pre><code>git clone https://github.com/PulseReader/server pulse-server
+cd pulse-server
+git config --global url."https://github.com/PulseReader/".insteadOf \
+    "ssh://git@github.com/PulseReader/"
+CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Put it in place</h2>
+        <p>It runs as its own user, which has no login shell.</p>
+        <div class="code"><pre><code>sudo useradd --system --user-group --shell /usr/sbin/nologin pulse-server
+sudo install -m 755 target/release/pulse-server /usr/local/bin/
+sudo install -d -m 755 /etc/pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Add your first reader</h2>
+        <p>Save their public key as <code>alice.pub</code>. This creates <code>/etc/pulse-server/config.toml</code>, which shares <code>/var/log</code>.</p>
+        <div class="code"><pre><code>sudo pulse-server user add alice --key-file alice.pub
+sudo pulse-server check</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Start the service</h2>
+        <p>It starts again by itself after a restart of the machine.</p>
+        <div class="code"><pre><code>sudo install -m 644 deploy/pulse-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Open the port and note the fingerprint</h2>
+        <p>Allow port 2222 in the firewall, from your own network or VPN only if you can. The log prints the server’s key fingerprint: keep it to compare on the first connection.</p>
+        <div class="code"><pre><code>sudo journalctl -u pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+      <li class="step">
+        <h2>Connect from PulseReader</h2>
+        <p>Add this to <code>~/.ssh/config</code> on the reader’s computer, with your server’s name, and it appears in PulseReader by itself. Without PulseReader, <code>sftp -P 2222 alice@prod-web-02</code> works too.</p>
+        <div class="code"><pre><code>Host prod-logs
+    HostName prod-web-02
+    Port 2222
+    User alice</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </li>
+    </ol>
+    <div class="extra">
+      <h3>Sharing other logs</h3>
+      <p>On Debian and Ubuntu the service can already read most of <code>/var/log</code>. For another folder, give it read access, add a line such as <code>paths = ["/var/log", "/srv/myapp/logs"]</code> above the first <code>[[user]]</code>, then restart it. The service can’t see <code>/home</code>.</p>
+      <div class="code"><pre><code>sudo setfacl -R -m u:pulse-server:rX /srv/myapp/logs
+sudo setfacl -R -d -m u:pulse-server:rX /srv/myapp/logs
+sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    </div>
+    <div class="extra">
+      <h3>Updating later</h3>
+      <div class="code"><pre><code>git pull
+CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release
+sudo install -m 755 target/release/pulse-server /usr/local/bin/
+sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="meter"></div>
+    <div class="need">
+      <h3>You need</h3>
+      <ul>
+        <li><b>A Linux server with systemd</b></li>
+        <li><b>Rust 1.89 or newer, and a C compiler</b></li>
+        <li><b>Port 2222 open to your readers</b></li>
+      </ul>
+    </div>
+    <div class="keeps">
+      <h3>What it puts on the server</h3>
+      <ul>
+        <li><b>The program</b><code>/usr/local/bin/pulse-server</code></li>
+        <li><b>Users and settings</b><code>/etc/pulse-server/config.toml</code></li>
+        <li><b>The server’s key</b><code>/var/lib/pulse-server/host_key</code></li>
+        <li><b>The service</b><code>/etc/systemd/system/pulse-server.service</code></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<section class="sec band" id="trouble">
+  <div class="wrap">
+    <h2>If something <span class="hl">goes wrong</span>.</h2>
+    <div class="trouble">
+      <details><summary>Cargo can’t sign in to GitHub</summary><p>Run the HTTPS lines again in the same terminal. The <code>export</code> only lasts as long as that terminal.</p></details>
+      <details><summary>The build asks for a newer Rust</summary><p>Run <code>rustup update stable</code>, then build again.</p></details>
+      <details><summary>The Metal compiler is missing</summary><p>Install Xcode and open it once. On macOS 26, also run:</p><p><code class="own">xcodebuild -downloadComponent MetalToolchain</code></p><p>Or skip the compiler: add <code>"runtime_shaders"</code> to the <code>gpui_platform</code> features in <code>crates/pulse_app/Cargo.toml</code>.</p></details>
+      <details><summary>The linker can’t find a library</summary><p>On Linux, install the development package for the library it names, then build again.</p></details>
+      <details><summary>pulse-server can’t open a log</summary><p>Give the <code>pulse-server</code> user read access with <code>setfacl</code>, and check that the folder is listed in <code>paths</code>.</p></details>
+      <details><summary>The server turns a key down</summary><p>Run <code>sudo pulse-server user list</code>, and restart the service after any change. Key lines that carry options, such as <code>from=</code>, are skipped.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.foot-pulse{display:block;width:100%;height:156px;margin-bottom:-1px;font-family:var(--mono);font-size:12px}
+.foot-pulse text{fill:var(--muted)}
+.foot-pulse text.alert{fill:var(--error);font-weight:600}
+.foot-pulse .grid{fill:none;stroke:var(--muted);stroke-width:1;opacity:.22}
+.foot-pulse .vol{fill:var(--accent);opacity:.14;transition:opacity .4s}
+.foot-pulse .vol.red{fill:var(--error);opacity:.24}
+.foot-pulse .vol.seen{opacity:.38}
+.foot-pulse .vol.red.seen{opacity:.58}
+.foot-pulse .heart{fill:var(--error);transform-box:fill-box;transform-origin:50% 50%}
+.foot-pulse path{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.foot-pulse .under{fill:var(--brand)}
+.foot-pulse .quiet{fill:none;stroke:var(--accent);opacity:.3}
+.foot-pulse .quiet.red{stroke:var(--error);opacity:.6}
+.foot-pulse .live{fill:none;stroke-width:2.6}
+.foot-pulse .dot{fill:var(--accent)}
+.foot-pulse .halo{fill:var(--accent);opacity:.2}
+.foot-pulse.still .live,.foot-pulse.still circle{display:none}
+.foot-pulse.still .quiet{opacity:1}
+.foot-body{background:var(--brand);color:var(--ink);padding:34px 0 26px}
+.foot-top{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:40px 56px;align-items:start}
+.foot-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.foot-index a{display:flex;flex-direction:column;gap:5px;padding:13px 16px 15px;border:1px solid var(--line);border-radius:10px;background:var(--ground);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.foot-index a:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.foot-index b{font-weight:600}
+.foot-index span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.foot-side{display:grid;gap:14px;justify-items:start;min-width:0}
+.foot-lead{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.foot-side p:not(.foot-lead){color:var(--muted);font-size:14.5px;line-height:1.55;max-width:44ch}
+.foot-cmd{display:flex;align-items:center;gap:10px;width:100%;background:var(--ground);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 14px}
+.foot-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:13.5px var(--mono)}
+.foot-up{color:var(--ink);font-weight:600;font-size:14.5px}
+.foot-side a.btn{text-decoration:none;border-radius:999px;padding:11px 20px}
+.foot-mark{display:flex;align-items:baseline;gap:.18em;margin-top:44px;font-size:clamp(40px,12.4vw,172px);line-height:1}
+.foot-icon{width:1.02em;height:1.02em;flex:none;position:relative;top:.1em}
+.foot-icon .bar{transform-box:fill-box;transform-origin:50% 100%}
+.foot-name{font-weight:700;letter-spacing:-.04em;white-space:nowrap}
+@media (max-width:980px){.foot-top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .foot-pulse{height:128px;font-size:11px}
+  .foot-body{padding-top:28px}
+  .foot-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .foot-index a{padding:12px 13px 14px}
+  .foot-mark{margin-top:40px}
+}
+</style>
+<footer id="foot">
+  <svg class="foot-pulse" id="foot-pulse" aria-hidden="true"></svg>
+  <div class="foot-body">
+    <div class="wrap">
+      <div class="foot-top">
+        <nav class="foot-index" aria-label="Every part of this site">
+          <a href="index.html#try"><b>Try it</b><span>A working sample window with a failed checkout to solve</span></a>
+          <a href="index.html#request"><b>Follow a request</b><span>Filter on a request_id and see only its lines</span></a>
+          <a href="index.html#price"><b>Pricing</b><span>Free. Reading your own logs costs nothing</span></a>
+          <a href="index.html#themes"><b>Light and dark</b><span>Drag across the app's two themes to compare</span></a>
+          <a href="index.html#formats"><b>Formats</b><span>Paste a line of your own and see how it reads</span></a>
+          <a href="index.html#servers"><b>Servers</b><span>Lines over SSH, with nothing installed on the server</span></a>
+          <a href="index.html#loading"><b>Load options</b><span>Choose how far back to read, rotated files too</span></a>
+          <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
+          <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>
+          <a href="index.html#details"><b>Details</b><span>What else it does, and where it keeps things</span></a>
+          <a href="install.html"><b>Install</b><span>Build the app on a Mac or on Linux</span></a>
+          <a href="pulse-server.html"><b>pulse-server</b><span>Let people read logs without giving them a shell</span></a>
+          <a href="pulse-server.html#large"><b>Large logs</b><span>Indexed and searched on the server</span></a>
+          <a href="install.html#server"><b>Run the server</b><span>Set it up on Linux, with its users and service</span></a>
+        </nav>
+        <div class="foot-side">
+          <p class="foot-lead">Find the minute it broke.</p>
+          <a class="btn primary" href="#top">Open the Install page</a>
+          
+          
+          <p>It reads JSON lines, logfmt, syslog, access and console logs, and your own pattern, from plain or compressed files.</p>
+          <p>Every log line shown on this page is made up.</p>
+          <a class="foot-up" href="#top">Back to the top</a>
+        </div>
+      </div>
+      <div class="foot-mark" id="foot-mark">
+        <svg class="foot-icon" id="foot-icon" viewBox="0 0 512 512" aria-hidden="true">
+          <rect width="512" height="512" rx="116" fill="#C6E2CC"/>
+          <rect class="bar" data-k=".26" x="66" y="292" width="56" height="110" rx="12" fill="#4A5F54"/>
+          <rect class="bar" data-k=".34" x="390" y="320" width="56" height="82" rx="12" fill="#4A5F54"/>
+          <rect class="bar" data-k=".15" x="194" y="206" width="56" height="196" rx="12" fill="#A8201A"/>
+          <rect class="bar" data-k=".11" x="262" y="130" width="56" height="272" rx="12" fill="#A8201A"/>
+          <rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="#1D4DB8" stroke-width="28"/>
+        </svg>
+        <span class="foot-name" id="foot-name">PulseReader</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const root = document.documentElement;
+
+/* ---------- theme, shared with the home page ---------- */
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const SUN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/></svg>';
+const MOON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3Z"/></svg>';
+function paintTheme() {
+  $('#theme').innerHTML = dark() ? SUN : MOON;
+  $('#theme').setAttribute('aria-label', dark() ? 'Switch to light theme' : 'Switch to dark theme');
+}
+try { const t = localStorage.getItem('pr-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch {}
+$('#theme').addEventListener('click', e => {
+  const next = dark() ? 'light' : 'dark', button = e.currentTarget.getBoundingClientRect();
+  const apply = () => { root.dataset.theme = next; try { localStorage.setItem('pr-theme', next); } catch {} paintTheme(); };
+  if (!document.startViewTransition || still.matches) return apply();
+  const x = button.x + button.width / 2, y = button.y + button.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`]}, {duration:560, easing:'cubic-bezier(.3,0,.1,1)', pseudoElement:'::view-transition-new(root)'})).catch(() => {});
+});
+new MutationObserver(paintTheme).observe(root, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+paintTheme();
+
+/* ---------- small helpers ---------- */
+async function copy(text, button, label = 'Copy') {
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { button.textContent = 'Select the text to copy'; }
+  clearTimeout(button._back);
+  button._back = setTimeout(() => { button.textContent = label; }, 1600);
+}
+const seenOnce = (node, run, part = .35) => {
+  if (!node) return;
+  if (!('IntersectionObserver' in window)) return run();
+  const o = new IntersectionObserver(e => { if (e[0].isIntersecting) { o.disconnect(); run(); } }, {threshold:part});
+  o.observe(node);
+};
+$$('h1 .hl, h2 .hl').forEach(n => seenOnce(n, () => setTimeout(() => n.classList.add('on'), 250), 1));
+$$('.site .logo rect:not([fill="none"])').forEach((r, i) => r.style.setProperty('--d', i * 90 + 'ms'));
+$$('.foot-cmd .copy').forEach(b => b.addEventListener('click', () => copy(b.previousElementSibling.textContent, b)));
+
+/* ---------- install page ---------- */
+/* Set to true once pulse_app, design and server are public on GitHub: the note under the heading goes away. */
+const REPOS_PUBLIC = true;
+/* When there is something to download, list it here: {label:'Download for Mac', note:'31 MB', href:'https://…'} */
+const DOWNLOADS = [];
+
+if (REPOS_PUBLIC) $('#private-note').hidden = true;
+if (DOWNLOADS.length) {
+  $('#lede').textContent = 'Download PulseReader, or build it from source with the steps below.';
+  const box = $('#downloads'); box.hidden = false;
+  box.innerHTML = DOWNLOADS.map(d => `<a href="${esc(d.href)}"><span>${esc(d.label)}</span><span>${esc(d.note || '')}</span></a>`).join('');
+}
+
+(() => {
+  const TABS = ['mac', 'linux', 'server'];
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem('pr-steps') || '{}') || {}; } catch {}
+  const save = () => { try { localStorage.setItem('pr-steps', JSON.stringify(done)); } catch {} };
+
+  const ICON = '<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#C6E2CC"/>'
+    + [[66, 292, 110, '#4A5F54'], [194, 206, 196, '#A8201A'], [262, 130, 272, '#A8201A'], [390, 320, 82, '#4A5F54']]
+      .map(([x, y, h, f]) => `<rect class="bar" x="${x}" y="${y}" width="56" height="${h}" rx="12" fill="${f}"/>`).join('')
+    + '<rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="#1D4DB8" stroke-width="28"/></svg>';
+  const BLIP = '<svg class="blip" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h5l3-8 5 16 3-8h6"/></svg>';
+
+  function meter(name, celebrate) {
+    const panel = $('#panel-' + name), steps = [...panel.querySelectorAll('.step')], count = steps.filter(s => s.classList.contains('done')).length;
+    const box = panel.querySelector('.meter');
+    if (!box.firstChild) box.innerHTML = ICON + '<p><b></b><span></span></p>';
+    const all = count === steps.length;
+    box.querySelector('b').textContent = `${count} of ${steps.length} steps done`;
+    box.querySelector('span').textContent = all ? (name === 'server' ? 'Your server is ready for readers.' : 'That’s all of them. Open a log.') : 'Copying a command ticks its step.';
+    box.querySelectorAll('.bar').forEach((bar, i) => { bar.style.transform = `scaleY(${Math.max(.12, Math.min(1, count / steps.length * 4 - i))})`; });
+    if (all && celebrate && !still.matches) {
+      box.querySelector('svg').animate([{transform:'scale(1)'}, {transform:'scale(1.16)', offset:.2}, {transform:'scale(.97)', offset:.45}, {transform:'scale(1.09)', offset:.65}, {transform:'scale(1)'}], {duration:900, easing:'ease-out'});
+    }
+  }
+  function setStep(name, i, value) {
+    const step = $('#panel-' + name).querySelectorAll('.step')[i];
+    const was = step.classList.contains('done');
+    step.classList.toggle('done', value);
+    step.querySelector('.node').setAttribute('aria-pressed', value);
+    if (value && !was) { step.classList.remove('beat'); void step.offsetWidth; step.classList.add('beat'); }
+    done[name] = [...$('#panel-' + name).querySelectorAll('.step')].flatMap((s, n) => s.classList.contains('done') ? [n] : []);
+    save(); meter(name, value && !was);
+  }
+
+  for (const name of TABS) {
+    const panel = $('#panel-' + name);
+    panel.querySelectorAll('.step').forEach((step, i) => {
+      const node = document.createElement('button');
+      node.type = 'button'; node.className = 'node'; node.textContent = i + 1;
+      node.setAttribute('aria-label', `Step ${i + 1} done`); node.setAttribute('aria-pressed', 'false');
+      step.prepend(node); node.insertAdjacentHTML('afterend', BLIP);
+      node.addEventListener('click', () => setStep(name, i, !step.classList.contains('done')));
+      step.querySelector('.copy').addEventListener('click', () => setStep(name, i, true));
+    });
+    for (const i of done[name] || []) {
+      const step = panel.querySelectorAll('.step')[i];
+      if (step) { step.classList.add('done'); step.querySelector('.node').setAttribute('aria-pressed', 'true'); }
+    }
+    meter(name);
+  }
+  $$('.panel-tab .copy').forEach(b => b.addEventListener('click', () => copy(b.previousElementSibling.textContent, b)));
+
+  /* tabs: the address after # picks one, otherwise the visitor's own system */
+  const own = () => /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? 'linux' : 'mac';
+  const tabs = $$('.tabs [role="tab"]');
+  function pick(name) {
+    for (const tab of tabs) {
+      const on = tab.dataset.tab === name;
+      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1;
+      $('#panel-' + tab.dataset.tab).hidden = !on;
+    }
+  }
+  const fromHash = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : null; };
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => { pick(tab.dataset.tab); try { history.replaceState(null, '', '#' + tab.dataset.tab); } catch {} });
+    tab.addEventListener('keydown', e => {
+      const move = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[e.key];
+      if (!move) return;
+      e.preventDefault();
+      const next = tabs[(tabs.indexOf(tab) + move + tabs.length) % tabs.length];
+      next.focus(); next.click();
+    });
+  }
+  pick(fromHash() || own());
+  /* following such a link while already here (from the footer, say) brings the chooser back into view */
+  addEventListener('hashchange', () => { const name = fromHash(); if (!name) return; pick(name); $('.tabs').scrollIntoView({block:'start'}); });
+})();
+
+/* ---------- footer: the pulse keeps beating, and the app icon beats with it ---------- */
+(() => {
+  const foot = $('#foot'); if (!foot) return;
+  const svg = $('#foot-pulse'), mark = $('#foot-mark'), name = $('#foot-name'), icon = $('#foot-icon');
+  const NS = 'http://www.w3.org/2000/svg', TAIL = 380;
+  const make = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
+  let W = 0, H = 0, points = [], peaks = [], head = 0, then = 0, raf = 0, seen = false, sweeps = [], dot = null, halo = null;
+  let vols = [], readout = null, heart = null, hotX = 0, shown = '';
+
+  /* one beat is drawn like a heart monitor (P, QRS, T); one spike in the row is red */
+  function trace(width, height) {
+    const base = Math.round(height * .72), tall = base - 34;
+    const count = Math.max(2, Math.round(width / (width < 700 ? 150 : 230))), step = width / count;
+    const wide = Math.min(step * .84, 230), hot = Math.min(count - 1, Math.floor(count * .65));
+    const line = [[0, base]], tops = [];
+    let red = [];
+    for (let i = 0; i < count; i++) {
+      const left = i * step + (step - wide) / 2, size = i === hot ? 1 : [.46, .68, .54][i % 3];
+      const to = (f, rise) => line.push([+(left + f * wide).toFixed(1), +(base - rise * tall * size).toFixed(1)]);
+      const swell = (from, till, rise) => { for (let s = 0; s <= 12; s++) to(from + (till - from) * s / 12, rise * Math.sin(Math.PI * s / 12)); };
+      swell(0, .18, .16);
+      const first = line.length;
+      to(.3, 0); to(.35, -.1); to(.42, 1); to(.5, -.3); to(.56, 0);
+      if (i === hot) red = line.slice(first);
+      tops.push({x:left + .42 * wide, size});
+      swell(.66, 1, .24);
+    }
+    line.push([width, base]);
+    return {line, tops, red};
+  }
+
+  function build() {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || (w === W && h === H)) return;
+    W = w; H = h;
+    const {line, tops, red} = trace(W, H), d = list => 'M' + list.map(p => p.join(' ')).join('L');
+    points = line; peaks = tops;
+    const base = Math.round(H * .72), tall = base - 34, hot = Math.min(tops.length - 1, Math.floor(tops.length * .65));
+    hotX = tops[hot].x;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const defs = make('defs', {}, svg);
+    // a gradient that travels with the head: bright at the dot, fading behind it, nothing ahead
+    sweeps = ['accent', 'error'].map(tone => {
+      const g = make('linearGradient', {id:'sweep-' + tone, gradientUnits:'userSpaceOnUse', y1:0, y2:0}, defs);
+      for (const [offset, alpha] of [[0, 0], [.999, 1], [1, 0]]) make('stop', {offset, style:`stop-color:var(--${tone});stop-opacity:${alpha}`}, g);
+      return g;
+    });
+    make('path', {class:'under', d:`${d(line)}L${W} ${H}L0 ${H}Z`}, svg);
+    // monitor paper, fading out at the top and bottom so the pulse stays the only edge
+    const paper = make('pattern', {id:'paper', width:18, height:18, patternUnits:'userSpaceOnUse'}, defs);
+    make('path', {class:'grid', d:'M18 0H0V18'}, paper);
+    const fade = make('linearGradient', {id:'paper-fade', x1:0, y1:0, x2:0, y2:1}, defs);
+    for (const [offset, alpha] of [[0, 0], [.45, 1], [.75, 1], [1, 0]]) make('stop', {offset, 'stop-color':'#fff', 'stop-opacity':alpha}, fade);
+    const mask = make('mask', {id:'paper-mask', maskUnits:'userSpaceOnUse', x:0, y:0, width:W, height:H}, defs);
+    make('rect', {width:W, height:H, fill:'url(#paper-fade)'}, mask);
+    make('rect', {width:W, height:H, fill:'url(#paper)', mask:'url(#paper-mask)'}, svg);
+    // log volume behind the trace: busier around each beat, red where errors pile up
+    vols = [];
+    for (let x = 3, i = 0; x < W - 6; x += 10, i++) {
+      const near = tops.reduce((m, p) => Math.max(m, p.size * Math.exp(-(((x - p.x) / 34) ** 2))), 0);
+      const v = Math.min(1, .16 + .2 * Math.abs(Math.sin(i * 2.3) * Math.cos(i * .7)) + .62 * near);
+      const bad = Math.abs(x - hotX) < 44, h = +(v * tall * .55).toFixed(1);
+      vols.push({x, v, bad, n:make('rect', {class:bad ? 'vol red' : 'vol', x, y:base - h, width:6, height:h, rx:1.5}, svg)});
+    }
+    // time marks, set so that the red spike falls at 14:32 as in the sample
+    const apart = W < 700 ? 3 : 6;
+    for (let k = 1; k < apart; k++) {
+      const x = W * k / apart;
+      make('text', {x, y:H - 6, 'text-anchor':'middle'}, svg).textContent = clock(x);
+    }
+    const left = Math.max(16, (W - 1240) / 2);
+    heart = make('path', {class:'heart', d:`M${left + 7} 19C${left - 3} 12 ${left} 5 ${left + 4} 6Q${left + 6} 6.500 ${left + 7} 9Q${left + 8} 6.500 ${left + 10} 6C${left + 14} 5 ${left + 17} 12 ${left + 7} 19Z`}, svg);
+    readout = make('text', {x:left + 22, y:17}, svg); shown = '';
+    make('text', {class:'alert', x:hotX + 14, y:base - tall + 10}, svg).textContent = 'errors spike';
+    make('path', {class:'quiet', d:d(line)}, svg);
+    make('path', {class:'quiet red', d:d(red)}, svg);
+    make('path', {class:'live', d:d(line), stroke:'url(#sweep-accent)'}, svg);
+    make('path', {class:'live', d:d(red), stroke:'url(#sweep-error)'}, svg);
+    halo = make('circle', {class:'halo', r:11}, svg);
+    dot = make('circle', {class:'dot', r:4}, svg);
+    head = Math.min(head, W);
+    paint();
+  }
+
+  const heightAt = x => {
+    let lo = 0, hi = points.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= x) lo = mid; else hi = mid; }
+    const [x0, y0] = points[lo], [x1, y1] = points[hi];
+    return x1 === x0 ? y0 : y0 + (y1 - y0) * (Math.min(Math.max(x, x0), x1) - x0) / (x1 - x0);
+  };
+  const clock = x => { const m = Math.floor(872 + (x - hotX) / W * 30); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  // what the monitor says at a point along the trace
+  function read(x) {
+    const bar = vols[Math.max(0, Math.min(vols.length - 1, Math.round((x - 6) / 10)))];
+    if (!bar) return;
+    const text = `${clock(x)} · ${Math.round(8 + bar.v * 60)} lines/s · ${bar.bad ? Math.round(bar.v * 40) : 0} errors/s`;
+    if (text !== shown) { shown = text; readout.textContent = text; readout.classList.toggle('alert', bar.bad); }
+  }
+  function paint() {
+    if (!dot) return;
+    const idle = still.matches;
+    read(idle ? hotX : Math.min(head, W));
+    for (const b of vols) b.n.classList.toggle('seen', !idle && b.x <= head && b.x > head - TAIL);
+    for (const g of sweeps) { g.setAttribute('x1', head - TAIL); g.setAttribute('x2', head); }
+    for (const c of [halo, dot]) {
+      c.style.display = head <= W ? '' : 'none';
+      c.setAttribute('cx', head); c.setAttribute('cy', heightAt(head));
+    }
+  }
+  function beat(strength) {
+    if (still.matches) return;
+    heart?.animate([{transform:'scale(1)'}, {transform:`scale(${1 + .45 * strength})`, offset:.25}, {transform:'scale(1)'}], {duration:420, easing:'ease-out'});
+    for (const bar of $$('#foot-icon .bar')) {
+      bar.animate([{transform:'scaleY(1)'}, {transform:`scaleY(${1 + bar.dataset.k * strength})`, offset:.3}, {transform:'scaleY(1)'}],
+        {duration:520, easing:'cubic-bezier(.3,0,.3,1)'});
+    }
+  }
+  function frame(now) {
+    const before = head;
+    head += Math.max(200, W / 4.4) * Math.min(.05, Math.max(0, now - then) / 1000);
+    then = now;
+    for (const p of peaks) if (before < p.x && head >= p.x) beat(p.size);
+    if (head > W + TAIL * .6) head = 0;
+    paint();
+    raf = requestAnimationFrame(frame);
+  }
+  function run() {
+    cancelAnimationFrame(raf);
+    svg.classList.toggle('still', still.matches);
+    if (still.matches || !seen) return;
+    then = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* the name and icon fill the width exactly, whatever the screen */
+  function fit() {
+    name.style.fontSize = '100px';
+    const wide = name.getBoundingClientRect().width;
+    name.style.fontSize = '';
+    if (wide) mark.style.fontSize = (mark.clientWidth / (wide / 100 + 1.02 + .18)).toFixed(2) + 'px';
+  }
+
+  build(); fit();
+  if ('ResizeObserver' in window) new ResizeObserver(() => { build(); fit(); }).observe(svg);
+  document.fonts?.ready.then(fit);
+  document.fonts?.addEventListener?.('loadingdone', fit);
+  still.addEventListener('change', run);
+  icon.addEventListener('pointerenter', () => beat(1));
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(foot);
+  else { seen = true; run(); }
+  svg.classList.toggle('still', still.matches);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseReader</title>
+<meta name="claude:search" content="Website for PulseReader, a free desktop log viewer for local files and SSH servers. Visitors point at layers of an exploded drawing, follow one request by its id, and use a working sample viewer with a timeline per log, search, severity filters and surrounding lines, and paste log lines to see how they are read. A green and ink-blue product page with light and dark themes.">
+<meta name="description" content="A free desktop log viewer for files on your computer and on servers over SSH, with every log on one timeline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23C6E2CC'/%3E%3Crect x='66' y='292' width='56' height='110' rx='12' fill='%234A5F54'/%3E%3Crect x='390' y='320' width='56' height='82' rx='12' fill='%234A5F54'/%3E%3Crect x='194' y='206' width='56' height='196' rx='12' fill='%23A8201A'/%3E%3Crect x='262' y='130' width='56' height='272' rx='12' fill='%23A8201A'/%3E%3Crect x='150' y='76' width='212' height='372' rx='36' fill='none' stroke='%231D4DB8' stroke-width='28'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<style>
+/* PulseReader's own theme tokens (design/src/theme.rs). Layout: one wide column, the working window is the hero. */
+/* The page is a few steps lighter than the app, so the app's own window (class "skin", exact theme.rs values) stands apart from it. */
+:root{--ground:#FBFEFC;--card:#FFFFFF;--band:#F2FAF4;--chrome:#EAF6ED;--brand:#E5F4EA;--ink:#1C3428;--muted:#557060;--line:#D3E8DA;--accent:#3A6BE0;--tint:#E6EDFD;--on-accent:#FFFFFF;--error:#C2362D;--warn:#855600;--fatal:#7A4BB4;--hit:#FFE99C;--hit-ink:#1C3428;--veil:rgba(233,245,236,.6);--f-time:#D0ECD6;--f-level:#FFE4C2;--f-message:#D9E4FD;--f-other:#EDF2EE;
+--edge:#325846;--face:#FFFFFF;--side:#DDF1E2;--side2:#C8E7D0;--soft:#7C9FF2;--soft-side:#5B82DE;--bar:#93AE9F;--bar-side:#7A9787;--live:#2E9E55;
+--ui:"Spline Sans","Helvetica Neue",system-ui,sans-serif;--mono:"Spline Sans Mono",Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#17261E;--card:#1F3228;--band:#1D2F25;--chrome:#22372B;--brand:#223629;--ink:#ECF6EF;--muted:#B3C9BC;--line:#375446;--accent:#B6CAFF;--tint:#2F426D;--on-accent:#132019;--error:#FFAEA3;--warn:#F5D07E;--fatal:#D6BDFB;--hit:#F3D07A;--hit-ink:#132019;--veil:rgba(29,47,37,.62);--f-time:#2F5C3D;--f-level:#6E4B1B;--f-message:#32498A;--f-other:#2F4137;
+--edge:#BFD8C9;--face:#2A4134;--side:#1F3328;--side2:#18291F;--soft:#9DB5FF;--soft-side:#6F89D6;--bar:#86A596;--bar-side:#678576;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#17261E;--card:#1F3228;--band:#1D2F25;--chrome:#22372B;--brand:#223629;--ink:#ECF6EF;--muted:#B3C9BC;--line:#375446;--accent:#B6CAFF;--tint:#2F426D;--on-accent:#132019;--error:#FFAEA3;--warn:#F5D07E;--fatal:#D6BDFB;--hit:#F3D07A;--hit-ink:#132019;--veil:rgba(29,47,37,.62);--f-time:#2F5C3D;--f-level:#6E4B1B;--f-message:#32498A;--f-other:#2F4137;
+--edge:#BFD8C9;--face:#2A4134;--side:#1F3328;--side2:#18291F;--soft:#9DB5FF;--soft-side:#6F89D6;--bar:#86A596;--bar-side:#678576;color-scheme:dark}
+.skin{--ground:#FFFFFF;--card:#FFFFFF;--band:#EAF5EC;--chrome:#DCEDE0;--brand:#C6E2CC;--ink:#12241B;--muted:#4A5F54;--line:#A9CBB2;--accent:#1D4DB8;--tint:#D5E0FA;--on-accent:#FFFFFF;--error:#A8201A;--warn:#7A4F00;--fatal:#6B3FA0;--hit:#FFE07A;--hit-ink:#12241B;--veil:rgba(220,237,224,.56);--f-time:#BFE3C6;--f-level:#FFD9A8;--f-message:#C9D8FB;--f-other:#E6EBE8;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .skin{--ground:#101D16;--card:#101D16;--band:#182B20;--chrome:#1A3024;--brand:#24483A;--ink:#E4EFE8;--muted:#A3B8AB;--line:#35584A;--accent:#A3BCFF;--tint:#2A3C66;--on-accent:#101D16;--error:#FF9E91;--warn:#F0C46C;--fatal:#CDB0FA;--hit:#F0C46C;--hit-ink:#101D16;--veil:rgba(26,48,36,.56);--f-time:#2C5A3A;--f-level:#6B4716;--f-message:#2F4682;--f-other:#2A3A32}}
+:root[data-theme="dark"] .skin{--ground:#101D16;--card:#101D16;--band:#182B20;--chrome:#1A3024;--brand:#24483A;--ink:#E4EFE8;--muted:#A3B8AB;--line:#35584A;--accent:#A3BCFF;--tint:#2A3C66;--on-accent:#101D16;--error:#FF9E91;--warn:#F0C46C;--fatal:#CDB0FA;--hit:#F0C46C;--hit-ink:#101D16;--veil:rgba(26,48,36,.56);--f-time:#2C5A3A;--f-level:#6B4716;--f-message:#2F4682;--f-other:#2A3A32}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--ui)}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.018em;font-weight:600}
+h2{font-size:clamp(1.85rem,3.6vw,2.75rem);line-height:1.08}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:3px}
+.wrap{width:min(1240px,100% - 32px);margin-inline:auto}
+.muted{color:var(--muted)}
+.grow{flex:1}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{border:1px solid var(--muted);background:transparent;border-radius:6px;padding:9px 16px;font-weight:600;line-height:1.2}
+.btn:hover{background:var(--band)}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:4px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{border:0;background:none;padding:2px 0;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- motion shared by the sections ---------- */
+.hl{background:linear-gradient(var(--hit),var(--hit)) no-repeat 0 62%/0% 84%;border-radius:.16em;padding:0 .1em;margin:0 -.1em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .7s cubic-bezier(.2,.8,.2,1),color .25s .2s}
+.hl.on{background-size:100% 84%;color:var(--hit-ink)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.site .logo rect:not([fill="none"]){transform-box:fill-box;transform-origin:50% 100%;animation:pulse .7s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0s)}
+.site .logo:hover rect:not([fill="none"]){animation-name:pulse-again}
+@keyframes pulse{from{transform:scaleY(.15)}}
+@keyframes pulse-again{from{transform:scaleY(.15)}}
+.btn,.trail li button,.chips button,.spans label{transition:transform .18s cubic-bezier(.3,1.6,.5,1),background-color .15s,border-color .15s,box-shadow .15s}
+.btn:hover,.trail li button:hover,.chips button:hover{transform:translateY(-2px)}
+.btn:active,.trail li button:active,.chips button:active{transform:translateY(0) scale(.97)}
+.spans label:hover{transform:translateY(-3px)}
+.ping{animation:ping 1.2s ease-out}
+@keyframes ping{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}
+.try-head{padding:clamp(56px,8vw,104px) 0 16px}
+.try-head .intro-line{color:var(--muted);max-width:62ch;margin-top:12px;font-size:1.05rem}
+.parsed.anim b{animation:token .5s both;animation-delay:calc(var(--i)*90ms)}
+@keyframes token{from{background-color:transparent}}
+#parsed-fields.anim tr{animation:rise .45s both;animation-delay:calc(var(--i)*70ms)}
+.wire{margin:0 0 34px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.wire svg{display:block;width:100%;height:auto;font-family:var(--mono)}
+.wire figcaption{color:var(--muted);font-size:14px;margin:8px 4px 0}
+.cmd code.typing::after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:2px;vertical-align:-.2em;background:var(--accent);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hl{background-size:100% 84%;color:var(--hit-ink)}}
+
+/* ways into the other pages */
+.to-server{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:34px;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.to-server:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.to-server>span:first-child{max-width:70ch}
+.run-more a{text-decoration:none}
+
+/* a layer note waiting off to the side must not make a narrow page scroll sideways */
+.stage,.show.static .stage{overflow-x:clip}
+</style>
+</head>
+<body>
+
+<style>
+.site{position:sticky;top:0;z-index:30;background:var(--brand);border-bottom:1px solid var(--line)}
+.site .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.12rem;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.logo svg{width:24px;height:25px;flex:none}
+.site nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.site nav a{color:var(--ink);text-decoration:none;padding:6px 11px;border-radius:5px;font-weight:500;font-size:15px;white-space:nowrap}
+.site nav a:hover{background:var(--chrome)}
+.site nav a.page{border:1px solid var(--line);background:var(--ground);border-radius:999px;padding:5px 13px}
+.site nav a.page:hover{border-color:var(--accent)}
+.site nav a.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.site nav a.go:hover{filter:brightness(1.08)}
+.site nav a.page[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.round{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--ground);border-radius:50%;flex:none}
+.round svg{width:17px;height:17px}
+@media (max-width:1100px){.site nav a:not(.keep){display:none}}
+@media (max-width:760px){.site nav a.mid{display:none}}
+@media (max-width:500px){.site .wrap{gap:8px}.site nav{gap:3px}.site nav a{padding:6px 7px;font-size:14px}.site nav a.page{padding:5px 10px}.logo{font-size:1.02rem;gap:7px}}
+@media (max-width:470px){.site .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:370px){.site .wrap{gap:6px}.site nav a{font-size:13px}.site nav a.page{padding:5px 7px}}
+@media (max-width:369px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+</style>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="#top"><svg viewBox="48 48 416 428" aria-hidden="true"><rect x="66" y="292" width="56" height="110" rx="12" fill="var(--muted)"/><rect x="390" y="320" width="56" height="82" rx="12" fill="var(--muted)"/><rect x="194" y="206" width="56" height="196" rx="12" fill="var(--error)"/><rect x="262" y="130" width="56" height="272" rx="12" fill="var(--error)"/><rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="var(--accent)" stroke-width="28"/></svg><span>PulseReader</span></a>
+    <nav aria-label="Site">
+      <a href="#try">Try it</a>
+      <a href="#themes">Light and dark</a>
+      <a href="#formats">Formats</a>
+      <a href="#servers">Servers</a>
+      <a class="keep page mid" href="tui.html">Terminal</a>
+      <a class="keep page mid" href="mcp.html">MCP</a>
+      <a class="keep page" href="pulse-server.html">pulse-server</a>
+      <a class="keep page" href="https://github.com/PulseReader" target="_blank" rel="noopener">GitHub</a>
+      <a class="keep page go" href="install.html">Install</a>
+    </nav>
+    <button class="round" id="theme" type="button" aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="top">
+
+<style>
+.show{position:relative;--head:61px}
+.stage{position:sticky;top:var(--head);height:calc(100vh - var(--head));height:calc(100svh - var(--head));min-height:520px;display:grid;grid-template-columns:minmax(300px,calc(max(16px,(100vw - 1240px)/2) + 440px)) minmax(0,1fr);overflow:hidden}
+.story{display:grid;align-content:center;padding:24px 0 40px max(16px,calc((100vw - 1240px)/2));min-width:0;z-index:2}
+.story>*{grid-area:1/1;align-self:center}
+.intro h1{font-size:clamp(2.7rem,5vw,4.6rem);line-height:1;letter-spacing:-.034em;font-weight:600}
+.intro h1 .w{display:inline-block;animation:rise .7s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i)*80ms)}
+@keyframes rise{from{opacity:0;transform:translateY(.55em)}}
+.lede{font-size:clamp(1.02rem,1.3vw,1.18rem);color:var(--muted);max-width:44ch;margin-top:20px;animation:rise .8s .45s both}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;animation:rise .8s .6s both}
+a.btn{text-decoration:none;color:var(--ink);border-radius:999px;padding:11px 20px}
+a.btn.primary{color:var(--on-accent)}
+.notes{position:relative;max-width:400px;min-height:300px;visibility:hidden;opacity:0}
+.notes p{position:absolute;inset:0 0 auto;font-size:clamp(1.35rem,2.1vw,1.85rem);line-height:1.34;letter-spacing:-.012em;opacity:0;transform:translateY(14px);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.notes p.on{opacity:1;transform:none;pointer-events:auto}
+.notes p strong{display:block;font-size:.72em;margin-bottom:8px;color:var(--muted);font-weight:600;letter-spacing:0}
+.notes mark{background:linear-gradient(var(--hit),var(--hit)) no-repeat 0 60%/0% 100%;color:inherit;border-radius:.16em;padding:0 .08em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .6s .15s cubic-bezier(.2,.8,.2,1),color .2s .3s}
+.notes p.on mark{background-size:100% 100%;color:var(--hit-ink)}
+.notes .btn{display:inline-block;margin-top:18px;font-size:15px;line-height:1.2}
+.tour-nav{position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:18px}
+.dots{display:flex;gap:6px}
+.dots i{width:8px;height:8px;border-radius:8px;background:var(--line);transition:width .3s,background-color .3s}
+.dots i.on{width:26px;background:var(--accent)}
+.skip{font-size:14px}
+.parts{display:grid;pointer-events:none;max-width:430px}
+.parts article{grid-area:1/1;align-self:center;opacity:0;visibility:hidden;transform:translateX(26px);transition:opacity .16s,transform .3s,visibility 0s .16s}
+.parts article.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .25s .05s,transform .45s cubic-bezier(.2,.9,.2,1)}
+.parts h2{font-size:clamp(1.9rem,3.2vw,2.9rem)}
+.parts p{margin-top:16px;font-size:clamp(1.05rem,1.35vw,1.2rem);color:var(--muted)}
+.parts mark{background:linear-gradient(var(--hit),var(--hit)) no-repeat 0 60%/0% 100%;color:inherit;border-radius:.16em;padding:0 .08em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .5s .18s cubic-bezier(.2,.8,.2,1),color .2s .3s}
+.parts .on mark{background-size:100% 100%;color:var(--hit-ink)}
+.parts ul{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.parts li{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13.5px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .3s}
+.parts .on li{opacity:1;transform:none;transition-delay:.14s}
+.parts .on li:nth-child(2){transition-delay:.2s}
+.parts .on li:nth-child(3){transition-delay:.26s}
+.parts a{display:inline-block;margin-top:20px;font-weight:600}
+.free{margin-top:20px;font-weight:600;animation:rise .8s .75s both}
+.lede .short{display:none}
+.stage.picked .cue{visibility:hidden}
+.view{position:relative;overflow:hidden;min-width:0;min-height:0}
+.view svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:var(--mono)}
+.view svg polygon,.view svg path,.view svg ellipse{stroke-linejoin:round}
+.view .over{z-index:2;pointer-events:none}
+.win{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;background:url(viewer-light.png) 0 0/1440px 900px;will-change:transform;z-index:1;box-shadow:0 0 0 calc(1.3px*var(--inv,1)) var(--edge),0 0 0 calc(5px*var(--hot,0)*var(--inv,1)) var(--soft),0 calc(30px*var(--hot,0)*var(--inv,1)) calc(46px*var(--hot,0)*var(--inv,1)) rgba(8,28,18,.3);border-radius:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .win,:root:not([data-theme="light"]) .lift,:root:not([data-theme="light"]) .stills i{background-image:url(viewer-dark.png)}}
+:root[data-theme="dark"] .win,:root[data-theme="dark"] .lift,:root[data-theme="dark"] .stills i{background-image:url(viewer-dark.png)}
+.dim{position:absolute;inset:0;background:var(--ground);opacity:0;border-radius:inherit}
+.lift{position:absolute;background:url(viewer-light.png) no-repeat;background-size:1440px 900px;border-radius:calc(7px*var(--inv,1));opacity:0;--u:calc(var(--inv,1)*var(--up,0));box-shadow:0 0 0 calc(3px*var(--u)) var(--soft),0 calc(9px*var(--u)) 0 calc(3px*var(--u)) var(--soft-side),0 calc(28px*var(--u)) calc(48px*var(--u)) rgba(8,28,18,.34)}
+.view::before{content:"";position:absolute;left:0;top:0;bottom:0;width:48px;z-index:4;background:linear-gradient(90deg,var(--ground),transparent);opacity:var(--fade,0);pointer-events:none}
+.tag{position:absolute;left:0;top:0;z-index:3;white-space:nowrap;font:500 14px/1.45 var(--ui);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.tag.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tag.on::after{border-top:2px solid var(--accent)}
+.tag::after{content:"";position:absolute;left:100%;top:50%;width:14px;border-top:1.3px solid var(--edge)}
+.guide{stroke:var(--edge);stroke-width:1;stroke-dasharray:3 7;fill:none;opacity:.55;animation:march 1.1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-10}}
+.packet{fill:var(--accent);animation:climb 2.6s cubic-bezier(.5,0,.5,1) infinite;animation-delay:var(--d)}
+.packet.red{fill:var(--error)}
+@keyframes climb{0%{transform:translateY(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(calc(var(--rise)*-1px));opacity:0}}
+.shim{animation:shim 3.4s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes shim{0%,12%,100%{opacity:1}5%{opacity:.35}}
+.cue{position:absolute;left:50%;bottom:12px;translate:-50% 0;z-index:4;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;pointer-events:none;transition:opacity .3s}
+.cue::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;rotate:45deg;animation:nod 1.4s ease-in-out infinite}
+@keyframes nod{50%{translate:2px 2px}}
+.stills{display:none}
+@media (max-width:860px){
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;min-height:560px}
+  .view{grid-row:1}
+  .story{grid-row:2;padding:4px 16px 14px;align-content:end;min-height:250px}
+  .story>*{align-self:end}
+  .intro h1{font-size:clamp(2.2rem,10.5vw,3.4rem)}
+  .lede{font-size:.98rem;margin-top:10px}
+  .lede .long{display:none}
+  .lede .short{display:inline}
+  .ctas{margin-top:14px}
+  .free{margin-top:10px;font-size:.92rem}
+  .parts{max-width:none}
+  .parts h2{font-size:1.5rem}
+  .parts p{margin-top:8px;font-size:.98rem}
+  .parts ul{margin-top:10px;gap:6px}
+  .parts li{font-size:12px;padding:3px 9px}
+  .parts a{margin-top:10px}
+  a.btn{padding:9px 15px;font-size:15px}
+  .notes{min-height:188px;max-width:none}
+  .notes p{font-size:1.14rem}
+  .notes .btn{margin-top:12px}
+  .tag{font-size:11px;padding:3px 8px}
+  .tag::after{width:6px}
+  .cue{display:none}
+  .view::before{display:none}
+}
+.static .stage{position:static;height:auto;min-height:0;overflow:visible;grid-template-columns:minmax(300px,calc(max(16px,(100vw - 1240px)/2) + 440px)) minmax(0,1fr)}
+.static .view{height:min(78vh,700px)}
+.static .notes,.static .cue{display:none}
+.static .stills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;padding-block:24px 8px}
+.static .lede .long{display:none}
+.static .lede .short{display:inline}
+.stills figure{margin:0}
+.stills i{display:block;width:100%;border:1px solid var(--line);border-radius:10px;background:url(viewer-light.png) no-repeat}
+.stills figcaption{margin-top:10px}
+@media (max-width:860px){.static .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}.static .view{grid-row:1;height:460px}.static .story{grid-row:2;min-height:0}.static .stills{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="show" id="show" aria-label="PulseReader taken apart, then a tour of its window">
+  <div class="stage" id="stage">
+    <div class="story">
+      <div class="intro" id="intro">
+        <h1><span class="w" style="--i:0">Find</span> <span class="w" style="--i:1">the</span> <span class="w" style="--i:2"><span class="hl" id="hero-hl">minute</span></span> <span class="w" style="--i:3">it</span> <span class="w" style="--i:4">broke.</span></h1>
+        <p class="lede">PulseReader is a desktop log viewer for your files and your servers over SSH, with every log on one timeline. <span class="long">Here it is taken apart: point at a layer to look inside, then scroll to put it together.</span><span class="short">Pick a layer to look inside.</span></p>
+        <div class="ctas"><a class="btn primary" href="#try">Try it here</a><a class="btn" href="install.html">Install it</a></div>
+        <p class="free"><span class="hl" id="hero-free">Free.</span> You don't pay to read your own server logs.</p>
+      </div>
+      <div class="notes" id="notes">
+        <p><strong>One timeline</strong>Every log has its own row, rotated files stitched in. <mark>Red shows where errors pile up.</mark></p>
+        <p><strong>Search and levels</strong>Text, a pattern or field=value. <mark>Switch a severity off</mark> to cut the noise.</p>
+        <p><strong>Lines in order</strong>Every file read together, <mark>sorted by time</mark>, with each match marked.</p>
+        <p><strong>One line, opened</strong>See its fields and the original. Then <mark>show one minute around it</mark>.</p>
+        <p><strong>The whole window</strong>Now <mark>find what broke checkout</mark> yourself.<br><a class="btn primary" href="#try">Try the sample</a></p>
+        <div class="tour-nav"><span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><a class="skip" href="#try">Skip the tour</a></div>
+      </div>
+      <div class="parts" id="parts">
+        <article id="part-0"><h2>Your files and servers</h2><p>Open logs on this computer, or stream them from your servers over SSH. <mark>Nothing is installed on the server.</mark></p><ul><li>Files and folders</li><li>Live over SSH</li><li>Rotated and .gz files</li></ul><a href="#servers">How it reads servers</a></article>
+        <article id="part-1"><h2>Any format</h2><p>JSON, logfmt, syslog, access and console logs are read on their own. For anything else, <mark>describe the line once</mark> with a regular expression.</p><ul><li>Six formats built in</li><li>Your own pattern</li></ul><a href="#formats">Test a line of yours</a></article>
+        <article id="part-2"><h2>One timeline</h2><p>Every log has its own row on the same clock, <mark>with errors in red</mark>. Drag across it to choose a stretch of time.</p><ul><li>A row per log</li><li>Rotated files joined</li></ul><a href="#try">Try the timeline</a></article>
+        <article id="part-3"><h2>Search and levels</h2><p>Search words or a pattern, or <mark>filter by any field</mark>, such as request_id or ms&gt;3000. Switch severities off to cut the noise.</p><ul><li>field=value</li><li>&gt; and &lt;</li><li>Regular expressions</li></ul><a href="#follow">Follow one request</a></article>
+        <article id="part-4"><h2>The window</h2><p>Lines from every file in one list, in time order. Open one to see <mark>its fields and the original</mark>, then what happened around it.</p><ul><li>Light and dark</li><li>Saved queries</li><li>Follows new lines</li></ul><a href="#themes">See it light and dark</a></article>
+        <article id="part-5"><h2>The time frame</h2><p>Choose a stretch of time once, and <mark>the list, the matches and the counts</mark> all follow it.</p><ul><li>Drag the timeline</li><li>UTC or your own time</li></ul><a href="#try">Try it in the sample</a></article>
+      </div>
+    </div>
+    <div class="view" id="view">
+      <svg id="under" aria-hidden="true"></svg>
+      <div class="win" id="win" aria-hidden="true"><div class="dim" id="dim"></div><div class="lift" id="lift"></div></div>
+      <svg id="over" class="over" aria-hidden="true"></svg>
+    </div>
+    <div class="cue" id="cue" aria-hidden="true">Scroll to put it together</div>
+  </div>
+  <div class="stills wrap" id="stills"></div>
+</section>
+
+<style>
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:22px}
+.trail ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:step}
+.trail li{counter-increment:step}
+.trail li button{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--ground);border-radius:999px;padding:7px 16px 7px 7px;font-weight:500;font-size:15px}
+.trail li button::before{content:counter(step);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--chrome);font:600 12px var(--mono)}
+.trail li button:hover{background:var(--band);border-color:var(--muted)}
+.trail li button{position:relative;overflow:hidden}
+.trail li button.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--tint)}
+.trail li button.now::before{background:var(--accent);color:var(--on-accent)}
+.trail li button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left}
+.trail li button.counting::after{animation:countdown 5s linear forwards}
+@keyframes countdown{to{transform:scaleX(1)}}
+.trail li button.done::before{content:"✓";background:var(--brand);color:var(--ink)}
+.found{margin-top:10px;min-height:1.55em;font-weight:500}
+.found span{background:var(--hit);color:var(--hit-ink);padding:2px 6px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+@media (max-width:860px){.trail li button{font-size:14px;padding-right:12px}}
+</style>
+<section class="try-head wrap" id="try">
+  <h2>Now <span class="hl">find the cause</span>.</h2>
+  <p class="intro-line">In this sample, checkout started failing around 14:32. Take the four steps, or poke around the window yourself.</p>
+  <div class="trail">
+    <ol aria-label="Investigate the sample in four steps">
+      <li><button type="button" data-step="1">Jump to the spike</button></li>
+      <li><button type="button" data-step="2">Open the first error</button></li>
+      <li><button type="button" data-step="3">Show 1 minute around it</button></li>
+      <li><button type="button" data-step="4">Find what changed</button></li>
+    </ol>
+    <button type="button" class="link" id="reset">Start over</button>
+  </div>
+  <p class="found" id="found" role="status"></p>
+</section>
+
+<style>
+.app{position:relative;display:flex;flex-direction:column;height:clamp(620px,calc(100vh - 180px),800px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--ground);box-shadow:0 34px 60px -38px rgba(9,30,18,.45);font-size:13px;line-height:1.4}
+.app-head{display:flex;align-items:center;gap:10px;padding:0 14px;height:44px;flex:none;background:var(--brand);border-bottom:1px solid var(--line)}
+.app-head strong{font-size:14px;white-space:nowrap}
+.app-head .muted{white-space:nowrap}
+.app-head svg{width:17px;height:18px;flex:none}
+#side-toggle{display:none}
+.app-body{display:flex;flex:1;min-height:0;position:relative}
+.side{width:208px;flex:none;overflow:auto;background:var(--chrome);border-right:1px solid var(--line);padding:10px 10px 16px}
+.side h3{font-size:13px;margin:0 2px 6px;letter-spacing:0}
+.src{margin-top:12px}
+.src-head{display:flex;align-items:center;gap:4px}
+.fold{display:flex;align-items:center;gap:5px;flex:1;min-width:0;border:0;background:none;padding:3px 0;font-weight:600;text-align:left}
+.fold svg{width:12px;height:12px;flex:none;transition:transform .18s}
+.fold[aria-expanded="true"] svg{transform:rotate(90deg)}
+.state{display:flex;align-items:center;gap:6px;margin:0 0 2px 17px;color:var(--muted);font-size:12px}
+.state i{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.state.live i{background:#2E9E55}
+.state.down{color:var(--error);font-weight:500}
+.state.down i{background:var(--error)}
+.net{margin:3px 0 4px 17px;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px}
+.net .link{font-size:12px}
+.log{display:flex;align-items:center;gap:7px;padding:3px 0 3px 17px;font-family:var(--mono);font-size:12px}
+.log input{accent-color:var(--accent);width:14px;height:14px;margin:0;flex:none}
+.log span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log small{color:var(--muted);font-size:11px}
+.note{margin:4px 0 0 17px;color:var(--muted);font-size:11px;line-height:1.35}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.toolbar{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.search{display:flex;align-items:center;gap:4px;border:1px solid var(--muted);border-radius:6px;padding:0 6px 0 11px;height:36px}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.search>svg{width:15px;height:15px;flex:none;color:var(--muted)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;font-family:var(--mono);font-size:13px;padding:0 6px}
+.tg{border:0;background:none;border-radius:4px;min-width:26px;height:26px;padding:0 5px;font:500 12px var(--mono);display:grid;place-items:center}
+.tg:hover{background:var(--band)}
+.tg[aria-pressed="true"]{background:var(--tint);color:var(--accent)}
+.tg svg{width:14px;height:14px}
+.count{white-space:nowrap;font-size:12px;padding:0 6px;border-left:1px solid var(--line);line-height:20px}
+.count:empty{display:none}
+.count.bad{color:var(--error)}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.filters select{border:1px solid var(--line);border-radius:4px;background:var(--ground);height:29px;padding:0 6px;font-weight:500;font-size:12.5px;max-width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;padding:2px}
+.seg button{border:0;background:none;border-radius:3px;padding:2px 9px;font-weight:500;font-size:12.5px}
+.seg button[aria-pressed="true"]{background:var(--tint);color:var(--accent)}
+.check{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+.check input{accent-color:var(--accent);margin:0;width:14px;height:14px}
+.levels{display:flex;gap:5px}
+.lvl{border:1px solid currentColor;background:none;border-radius:4px;padding:2px 8px;font-weight:500;font-size:12.5px;white-space:nowrap;transition:opacity .15s}
+.lvl[aria-pressed="false"]{opacity:.45;border-style:dashed;text-decoration:line-through}
+.l0,.l1{color:var(--muted)}.l2{color:var(--warn)}.l3{color:var(--error)}.l4{color:var(--fatal)}
+.timeline{background:var(--chrome);border-bottom:1px solid var(--line);padding:3px 12px 4px;flex:none}
+.tl-head{display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0 4px;font-weight:600}
+.tl-head svg{width:12px;height:12px;transition:transform .18s}
+.tl-head[aria-expanded="true"] svg{transform:rotate(90deg)}
+.tl-hint{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+.tl-body{display:flex;gap:0}
+.names{width:112px;flex:none;display:grid;gap:4px;align-content:start}
+.names span{height:32px;display:flex;align-items:center;font-weight:500;white-space:nowrap;overflow:hidden;padding-right:8px;font-size:12.5px}
+.names span.off{opacity:.45}
+.track{flex:1;min-width:0}
+.lanes{position:relative;cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.lanes canvas{display:block}
+.veil{position:absolute;top:0;bottom:0;background:var(--veil);pointer-events:none}
+.frame{position:absolute;top:-3px;bottom:-3px;border:2px solid var(--accent);border-radius:6px;cursor:grab;min-width:6px}
+.frame::before,.frame::after{content:"";position:absolute;top:50%;width:6px;height:26px;margin-top:-13px;border-radius:3px;background:var(--accent);cursor:ew-resize}
+.frame::before{left:-4px}.frame::after{right:-4px}
+.frame.glide{transition:left .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
+.axis{position:relative;height:17px;font:11px var(--mono);color:var(--muted)}
+.axis span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}.axis span.end{transform:translateX(-100%)}
+.aroundbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 12px;background:var(--tint);border-bottom:1px solid var(--line)}
+.aroundbar span{flex:1;min-width:230px;color:var(--accent);font-weight:500}
+.work{flex:1;min-height:0;display:flex;position:relative}
+.table{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.thead,.row{display:grid;grid-template-columns:78px 62px 104px minmax(0,1fr);align-items:center;column-gap:6px;padding:0 10px}
+.thead{height:28px;flex:none;border-bottom:1px solid var(--line);background:var(--chrome);font-weight:600;font-size:12px}
+.scroller{flex:1;min-height:0;overflow:auto;position:relative;overscroll-behavior:auto}
+.rows{position:relative}
+.row{position:absolute;left:0;right:0;height:26px;font:12px var(--mono);cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--band)}
+.row.sel{background:var(--tint)}
+.row.anchor{box-shadow:inset 3px 0 0 var(--accent);background:var(--tint)}
+.row.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,45%{background:var(--hit);color:var(--hit-ink)}}
+.row .tm,.row .lg{overflow:hidden;text-overflow:ellipsis}
+.row .lg{color:var(--muted)}
+.row .m{overflow:hidden;text-overflow:ellipsis}
+.row em{font-style:normal;color:var(--muted);margin-left:12px}
+.badge{font:600 11.5px var(--ui);padding:1px 5px;border-radius:3px;display:inline-block;line-height:16px}
+.badge.l2{font-weight:700}
+.badge.l3{background:var(--error);color:var(--ground)}
+.badge.l4{background:var(--fatal);color:var(--ground)}
+mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
+.empty{position:absolute;inset:28px 0 0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;padding:20px;background:var(--ground)}
+.detail{width:292px;flex:none;border-left:1px solid var(--line);overflow:auto;padding:12px 14px 16px;background:var(--ground)}
+.detail header{display:flex;gap:8px;align-items:flex-start}
+.detail h3{font-size:15px;line-height:1.3;flex:1;min-width:0;overflow-wrap:anywhere;letter-spacing:0}
+.detail .when{color:var(--muted);margin:3px 0 10px;font-size:12px}
+.fields{width:100%;border-collapse:collapse;table-layout:fixed}
+.fields td{border-bottom:1px solid var(--line);padding:6px 0;vertical-align:top}
+.fields td:first-child{width:62px;color:var(--muted)}
+.fields td:nth-child(2){font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;padding-inline:6px}
+.fields td:last-child{width:52px;text-align:right}
+.fields .link{font-size:12px;text-decoration:none}
+.raw-head{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
+.raw-head strong{flex:1}
+.raw-head .link{font-size:12px}
+.detail pre{margin:0 0 12px;background:var(--band);border-radius:5px;padding:9px 10px;font:11.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.app-status{display:flex;align-items:center;gap:10px;padding:0 12px;height:42px;flex:none;background:var(--chrome);border-top:1px solid var(--line);white-space:nowrap}
+.app-status #status{overflow:hidden;text-overflow:ellipsis}
+.toast{position:absolute;left:50%;bottom:54px;transform:translate(-50%,8px);max-width:calc(100% - 24px);width:max-content;background:var(--ink);color:var(--ground);padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.aside{margin:16px 0 0;color:var(--muted);font-size:14px;max-width:none}
+.aside button{font:500 12.5px var(--mono);border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:4px;padding:2px 8px;margin:0 2px}
+.aside button:hover{background:var(--band)}
+@media (max-width:1060px){.detail{position:absolute;right:0;top:0;bottom:0;box-shadow:-16px 0 30px -24px rgba(9,30,18,.6);z-index:3}}
+@media (max-width:820px){
+  .app{height:clamp(600px,86vh,760px)}
+  #side-toggle{display:inline-block}
+  .app-head .muted{display:none}
+  .side{position:absolute;z-index:6;left:0;top:0;bottom:0;box-shadow:16px 0 30px -20px rgba(9,30,18,.6);transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}
+  .side.open{transform:none;visibility:visible}
+  .levels{width:100%;overflow-x:auto;padding:2px}
+  .levels .lvl{flex:none}
+  .names{width:74px}.names span{font-size:11px}
+  .tl-hint{display:none}
+  .thead,.row{grid-template-columns:62px 52px minmax(0,1fr);padding:0 8px}
+  .thead span:nth-child(3),.row .lg{display:none}
+  .row{font-size:11.5px}
+  .detail{left:0;top:auto;width:auto;height:60%;border-left:0;border-top:1px solid var(--muted);box-shadow:0 -16px 30px -24px rgba(9,30,18,.6)}
+  .app-status #status{font-size:12px}
+}
+@media (max-width:520px){.search input::placeholder{font-size:12px}#prev,#next{display:none}}
+</style>
+<section class="wrap" aria-label="Sample log viewer">
+  <div class="app skin" id="app">
+    <div class="app-head">
+      <svg viewBox="48 48 416 428" aria-hidden="true"><rect x="66" y="292" width="56" height="110" rx="12" fill="var(--muted)"/><rect x="390" y="320" width="56" height="82" rx="12" fill="var(--muted)"/><rect x="194" y="206" width="56" height="196" rx="12" fill="var(--error)"/><rect x="262" y="130" width="56" height="272" rx="12" fill="var(--error)"/><rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="var(--accent)" stroke-width="28"/></svg>
+      <strong>Checkout incident</strong>
+      <span class="muted">3 sources, 4 logs, made-up sample</span>
+      <span class="grow"></span>
+      <button class="btn sm" id="side-toggle" type="button" aria-expanded="false">Sources</button>
+    </div>
+    <div class="app-body">
+      <aside class="side" id="side" aria-label="Sources"></aside>
+      <div class="main">
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg>
+            <input id="q" type="text" placeholder="Search text, or filter with field=value or ms>500" aria-label="Search" spellcheck="false" autocomplete="off">
+            <button class="tg" id="case" type="button" aria-pressed="false" aria-label="Match case" title="Match case">Aa</button>
+            <button class="tg" id="regex" type="button" aria-pressed="false" aria-label="Use regular expression" title="Use regular expression">.*</button>
+            <span class="count" id="count" role="status"></span>
+            <button class="tg" id="prev" type="button" aria-label="Previous match" title="Previous match"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 5-5 5 5"/></svg></button>
+            <button class="tg" id="next" type="button" aria-label="Next match" title="Next match"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 6 5 5 5-5"/></svg></button>
+          </div>
+          <div class="filters">
+            <select id="range" aria-label="Time range">
+              <option value="all">Everything loaded</option>
+              <option value="1200" selected>Last 20 minutes</option>
+              <option value="300">Last 5 minutes</option>
+              <option value="custom" hidden>Custom</option>
+            </select>
+            <div class="seg" role="group" aria-label="Time zone"><button id="z-local" type="button" aria-pressed="true">Local</button><button id="z-utc" type="button" aria-pressed="false">UTC</button></div>
+            <label class="check"><input type="checkbox" id="only">Only matches</label>
+            <select id="floor" aria-label="Lowest severity to show">
+              <option value="0">Any severity</option>
+              <option value="1">Info and above</option>
+              <option value="2">Warn and above</option>
+              <option value="3">Error and above</option>
+              <option value="4">Fatal only</option>
+              <option value="custom" hidden>Custom</option>
+            </select>
+            <div class="levels" id="levels" role="group" aria-label="Levels"></div>
+          </div>
+        </div>
+        <div class="timeline">
+          <button class="tl-head" id="tl-toggle" type="button" aria-expanded="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>Timeline<span class="tl-hint">Drag to choose a time. Red is errors.</span></button>
+          <div class="tl-body" id="tl-body">
+            <div class="names" id="names"></div>
+            <div class="track">
+              <div class="lanes" id="lanes">
+                <canvas id="bars" role="img" aria-label="Lines over time for each log, with errors in red"></canvas>
+                <div class="veil" id="veil-l"></div>
+                <div class="veil" id="veil-r"></div>
+                <div class="frame" id="frame" tabindex="0" role="group"></div>
+              </div>
+              <div class="axis" id="axis" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+        <div class="aroundbar" id="around" hidden>
+          <span id="around-text" role="status"></span>
+          <button class="btn sm" id="less" type="button">Less</button>
+          <button class="btn sm" id="more" type="button">More</button>
+          <button class="btn sm primary" id="back" type="button">Back to results</button>
+        </div>
+        <div class="work">
+          <div class="table">
+            <div class="thead" aria-hidden="true"><span>Time</span><span>Level</span><span>Log</span><span>Message</span></div>
+            <div class="scroller" id="scroller" tabindex="0" role="listbox" aria-label="Log lines. Use the arrow keys to move and Enter to open a line."><div class="rows" id="rows"></div></div>
+            <div class="empty" id="empty" hidden><strong>No lines match these filters</strong><span class="muted">Widen the time range, turn a level back on, or clear everything.</span><button class="btn sm" id="clear" type="button">Clear filters</button></div>
+          </div>
+          <aside class="detail" id="detail" aria-label="Line details" hidden></aside>
+        </div>
+      </div>
+    </div>
+    <div class="app-status">
+      <button class="btn sm primary" id="follow" type="button">Follow new lines</button>
+      <span class="muted" id="status">Paused</span>
+      <span class="grow"></span>
+      <span id="totals"></span>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <p class="aside">Also try <button type="button" data-q="status>=500">status>=500</button> <button type="button" data-q="ms>3000">ms>3000</button> <button type="button" data-q="timed out">timed out</button> <button type="button" data-q="request_id=req-8f2c">request_id=req-8f2c</button> in search, or cut prod-web-02's connection under Sources.</p>
+</section>
+
+<style>
+.demo{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--ground);box-shadow:0 34px 60px -38px rgba(9,30,18,.45);overflow:hidden;font-size:13px;line-height:1.4}
+.demo-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--chrome)}
+.demo-field{flex:1;min-width:0;display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--ground);border-radius:7px;padding:0 10px;height:36px;transition:border-color .2s,box-shadow .2s}
+.demo-field.live{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.demo-field svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6}
+.demo-q{flex:1;min-width:0;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-q.unset{color:var(--muted);font-family:var(--ui)}
+.demo-q.typing::after{content:"";display:inline-block;width:1.5px;height:1.1em;margin-left:1px;vertical-align:-.2em;background:var(--accent)}
+.demo-clear{border:0;background:none;padding:2px 4px;color:var(--muted)}
+.demo-n{font-weight:600;white-space:nowrap}
+.demo-main{display:grid;grid-template-columns:minmax(0,1fr) 250px;height:392px}
+.demo-list{overflow:auto;min-height:0}
+.drow{display:grid;grid-template-rows:1fr;transition:grid-template-rows .45s cubic-bezier(.3,0,.1,1),opacity .25s}
+.drow.gone{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .45s cubic-bezier(.3,0,.1,1),opacity .2s,visibility 0s .45s}
+.drow>div{overflow:hidden;min-height:0}
+.drow button{display:grid;grid-template-columns:62px 52px 76px minmax(0,1fr);align-items:center;gap:8px;width:100%;height:28px;border:0;background:none;padding:0 14px;text-align:left;white-space:nowrap;font-size:12.5px}
+.drow button:hover{background:var(--band)}
+.drow button[aria-pressed="true"]{background:var(--tint)}
+.drow .tm,.drow .m,.drow .lg{font-family:var(--mono);overflow:hidden;text-overflow:ellipsis}
+.drow .lg{color:var(--muted)}
+.drow .badge{justify-self:start}
+.drow .m em{font-style:normal;color:var(--muted);margin-left:8px}
+.drow .m mark{background:var(--hit);color:var(--hit-ink);border-radius:2px;padding:0 2px}
+.demo-side{border-left:1px solid var(--line);padding:14px;overflow:auto;background:var(--ground)}
+.demo-side h3{font-size:15px;line-height:1.3}
+.demo-side .when{color:var(--muted);margin-top:3px}
+.demo-side table{width:100%;border-collapse:collapse;margin-top:10px}
+.demo-side td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.demo-side td:first-child{color:var(--muted);padding-right:8px}
+.demo-side td:nth-child(2){font-family:var(--mono);font-size:12px;word-break:break-all}
+.demo-side td:last-child{text-align:right;width:1%}
+.demo-side .link{font-size:12.5px;border-radius:4px;padding:2px 4px}
+.demo-side tr.key td{background:var(--tint)}
+.demo-side tr.key td:first-child{padding-left:6px;color:var(--ink)}
+.demo-side tr.key td:last-child{padding-right:4px}
+.demo-hint{color:var(--muted)}
+.demo-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);background:var(--chrome)}
+.demo-cursor{position:absolute;left:0;top:0;width:19px;height:21px;z-index:5;pointer-events:none;opacity:0;transition:transform .7s cubic-bezier(.3,0,.15,1),opacity .25s}
+.demo-cursor.on{opacity:1}
+.demo-cursor svg{display:block;width:100%;height:100%;fill:var(--ink);stroke:var(--ground);stroke-width:1.4;stroke-linejoin:round}
+.demo-cursor::after{content:"";position:absolute;left:-11px;top:-12px;width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);opacity:0;transform:scale(.3)}
+.demo-cursor.tap::after{animation:tap .45s ease-out}
+@media (max-width:400px){.demo-field svg{display:none}}
+@keyframes tap{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.25)}}
+.demo-note{margin-top:14px;color:var(--muted);font-size:14px}
+@media (max-width:760px){
+  .demo-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:520px}
+  .drow button{grid-template-columns:64px 46px minmax(0,1fr);gap:6px;align-items:start;height:auto;padding:5px 10px}
+  .drow .lg{display:none}
+  .drow .m em{display:block;margin-left:0;overflow:hidden;text-overflow:ellipsis}
+  .demo-bar{gap:8px;padding:10px}
+  .demo-field{gap:7px;padding:0 8px}
+  .demo-q{font-size:12px}
+  .demo-side{border-left:0;border-top:1px solid var(--line);padding:10px 12px;height:214px}
+  .demo-side td{padding:4px 0}
+  .demo-n{font-size:12px}
+}
+
+.price{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 64px;align-items:center}
+.price-lede{margin-top:18px;font-size:1.15rem;color:var(--muted);max-width:46ch}
+.price-facts{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;font-size:1.05rem}
+.price-facts li{position:relative;padding-left:30px}
+.price-facts li::before{content:"";position:absolute;left:4px;top:.38em;width:6px;height:11px;border:solid var(--accent);border-width:0 2.4px 2.4px 0;rotate:42deg}
+.bill{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 34px 60px -42px rgba(9,30,18,.5);overflow:hidden}
+.bill ol{list-style:none;margin:0;padding:8px 0;height:236px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;font-family:var(--mono);font-size:13px}
+.bill li{display:grid;grid-template-columns:minmax(0,1fr) 72px 34px;align-items:center;gap:12px;flex:none;height:44px;padding:0 18px;border-top:1px solid var(--line)}
+.bill li:first-child{border-top:0}
+.bill li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bill li span+span{text-align:right;color:var(--muted)}
+.bill li b{justify-self:end;color:var(--accent)}
+.bill li.new{animation:feed .5s cubic-bezier(.2,.9,.25,1)}
+.bill li.new b{animation:pop .5s .2s cubic-bezier(.3,1.8,.5,1) both}
+@keyframes feed{from{height:0;opacity:0}}
+@keyframes pop{from{transform:scale(0)}}
+.bill figcaption{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;padding:16px 18px 18px;border-top:2px dashed var(--line);color:var(--muted);font-size:14px}
+.bill figcaption b{display:block;color:var(--ink);font:600 2rem/1.1 var(--mono);letter-spacing:-.03em}
+.bill figcaption span+span{text-align:right}
+.bill figcaption .bill-sum{font-size:3.4rem;color:var(--accent)}
+@media (max-width:860px){.price{grid-template-columns:minmax(0,1fr)}.bill li{padding:0 14px;gap:8px;font-size:12px}}
+</style>
+<section class="sec band" id="request">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Found a line? <span class="hl">Follow its request.</span></h2>
+      <p>Press Filter beside any field of a line. Do it on <code>request_id</code> and you are left with that one request, in the order it happened, from every open log that carries the id.</p>
+    </div>
+    <div class="demo skin" id="demo">
+      <div class="demo-bar">
+        <div class="demo-field" id="demo-field">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+          <span class="demo-q unset" id="demo-q">Search</span>
+          <button type="button" class="demo-clear" id="demo-clear" aria-label="Clear the filter" hidden>✕</button>
+        </div>
+        <span class="demo-n" id="demo-n" role="status"></span>
+      </div>
+      <div class="demo-main">
+        <div class="demo-list" id="demo-list" role="group" aria-label="Sample lines from three logs"></div>
+        <div class="demo-side" id="demo-side"></div>
+      </div>
+      <div class="demo-foot">
+        <button type="button" class="btn sm" id="demo-play">Pause</button>
+        <button type="button" class="btn sm primary" id="demo-try">Try it in the sample window</button>
+      </div>
+      <span class="demo-cursor" id="demo-cursor" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M3 1.5v16l4.2-3.6 2.8 6 3.1-1.4-2.8-5.9h5.7Z"/></svg></span>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="price">
+  <div class="wrap price">
+    <div>
+      <h2>Don't pay to read <span class="hl">your own logs</span>.</h2>
+      <p class="price-lede">They are already on your servers. PulseReader reads them there over SSH and shows them on your computer, for free.</p>
+      <ul class="price-facts">
+        <li><strong>No subscription</strong>, and no charge per gigabyte.</li>
+        <li><strong>Nothing to install</strong> on your servers.</li>
+        <li><strong>No account.</strong> Your lines are not uploaded anywhere.</li>
+      </ul>
+    </div>
+    <figure class="bill" aria-label="An example: however much is read, the amount to pay stays at zero">
+      <ol id="bill-rows" aria-hidden="true"></ol>
+      <figcaption>
+        <span>Read so far <b id="bill-gb"></b></span>
+        <span>You pay <b class="bill-sum">$0</b></span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+.sec{padding:clamp(64px,9vw,120px) 0}
+.sec.band{background:var(--band)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 48px;align-items:end;margin-bottom:34px}
+.sec-head p{color:var(--muted);max-width:56ch;font-size:1.05rem}
+@media (max-width:860px){.sec-head{grid-template-columns:minmax(0,1fr)}}
+.compare{position:relative;margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/10;--cut:52%;background:var(--chrome)}
+.compare img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.compare img.top{clip-path:inset(0 0 0 var(--cut))}
+.compare .divider{position:absolute;top:0;bottom:0;left:var(--cut);width:3px;margin-left:-1.5px;background:var(--accent);pointer-events:none}
+.compare .divider::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:18px}
+.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.compare:focus-within .divider::after{outline:3px solid var(--hit)}
+@media (max-width:620px){.compare{aspect-ratio:1/1}.compare img{object-fit:cover;object-position:22% top}}
+.tags{display:flex;justify-content:space-between;margin-bottom:10px;font-weight:600;font-size:14px}
+</style>
+<section class="sec band" id="themes">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>The same window, <span class="hl">light or dark</span>.</h2>
+      <p>These are PulseReader's own screens with made-up logs. Drag across to compare. The app follows your system until you choose one.</p>
+    </div>
+    <div class="tags"><span>Light</span><span>Dark</span></div>
+    <figure class="compare" id="compare">
+      <img src="viewer-light.png" width="1440" height="900" alt="PulseReader's log viewer in the light theme: sources on the left, a timeline with one row per log, log lines, and the details of one line.">
+      <img class="top" src="viewer-dark.png" width="1440" height="900" alt="The same log viewer in the dark theme.">
+      <div class="divider"></div>
+      <input type="range" id="cut" min="0" max="100" value="52" aria-label="Move the line between the light and dark screens">
+    </figure>
+  </div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.chips button{border:1px solid var(--line);background:var(--ground);border-radius:999px;padding:6px 14px;font-weight:500;font-size:14px}
+.chips button:hover{background:var(--band)}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lab{display:block;font-weight:600;margin:0 0 6px}
+.line-in{width:100%;border:1px solid var(--muted);border-radius:6px;background:var(--ground);padding:11px 13px;font:13.5px/1.6 var(--mono);resize:vertical;min-height:72px}
+.pattern-in{min-height:0;resize:none;margin-bottom:14px}
+.verdict{margin:12px 0;min-height:1.55em;font-weight:500}
+.verdict.bad{color:var(--error)}
+.parsed{font:13.5px/2.1 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:6px;padding:10px 13px}
+.parsed b{font-weight:500;padding:3px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.k-time{background:var(--f-time)}.k-level{background:var(--f-level)}.k-message{background:var(--f-message)}.k-other{background:var(--f-other)}
+.out{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.out table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.out td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.out td:first-child{width:34%}
+.out td:first-child b{font-weight:500;padding:1px 7px;border-radius:3px}
+.out td:last-child{font-family:var(--mono);font-size:13px}
+@media (max-width:860px){.out{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="formats">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>It reads the line <span class="hl">you already have</span>.</h2>
+      <p>PulseReader picks each file's format for you. For anything else, describe your format once with a regular expression, and each named group becomes a field.</p>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Sample formats"></div>
+    <div id="pattern-box" hidden>
+      <label class="lab" for="pattern">Pattern</label>
+      <textarea class="line-in pattern-in" id="pattern" rows="2" spellcheck="false"></textarea>
+    </div>
+    <label class="lab" for="sample">Paste a line from your log to test it</label>
+    <textarea class="line-in" id="sample" rows="2" spellcheck="false"></textarea>
+    <p class="verdict" id="verdict" role="status"></p>
+    <div class="out skin">
+      <div class="parsed" id="parsed"></div>
+      <table><tbody id="parsed-fields"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px 56px;align-items:start}
+.panel{background:var(--ground);border:1px solid var(--line);border-radius:10px;padding:22px;min-height:358px;display:flex;flex-direction:column;gap:12px}
+.panel h3{font-size:1.2rem}
+.panel p{color:var(--muted);font-size:15px}
+.hosts{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.hosts li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hosts strong{font-family:var(--mono);font-weight:600;font-size:14px}
+.hosts span{flex:1;color:var(--muted);font-family:var(--mono);font-size:12.5px;min-width:0;overflow-wrap:anywhere}
+.print{background:var(--band);border-radius:6px;padding:11px 13px;font:13px/1.6 var(--mono);overflow-wrap:anywhere}
+.print small{display:block;color:var(--muted)}
+.picks{display:grid;gap:8px;font:13.5px var(--mono)}
+.picks label{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;cursor:pointer}
+.picks input{accent-color:var(--accent)}
+.picks small{color:var(--muted);font-size:12px}
+.tail{flex:1;min-height:180px;max-height:200px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font:12px/1.9 var(--mono);white-space:nowrap}
+.tail div{overflow:hidden;text-overflow:ellipsis;flex:none}
+.row-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:6px}
+.facts{margin:0;padding:0;list-style:none;display:grid;gap:18px}
+.facts strong{display:block}
+.facts span{color:var(--muted)}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}}
+</style>
+<section class="sec band" id="servers">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Read your servers <span class="hl">without touching them</span>.</h2>
+      <p>Lines stream over SSH. Nothing is installed or changed on the server. Try adding one here; no real connection is made.</p>
+    </div>
+    <figure class="wire" id="wire" role="group" aria-label="Lines from this computer and two servers arriving on one timeline">
+      <svg id="wire-svg" aria-hidden="true"></svg>
+      <figcaption>Each line takes its place by its own time, so bursts on different servers line up.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="panel skin" id="ssh" aria-live="polite"></div>
+      <ul class="facts">
+        <li><strong>Your SSH config already counts</strong><span>Hosts in ~/.ssh/config appear on their own, with their user, port, key file and jump host.</span></li>
+        <li><strong>You decide who to trust</strong><span>A new server shows its fingerprint first. One whose key has changed is refused.</span></li>
+        <li><strong>Passwords stay in the keychain</strong><span>A password or passphrase is saved in your system keyring once it works, never in PulseReader's database.</span></li>
+        <li><strong>Drops don't end the session</strong><span>A lost connection is retried, and lines already loaded stay on screen.</span></li>
+        <li><strong>Not supported yet</strong><span>Host certificates and one-time codes. A jump host needs a key or the SSH agent.</span></li>
+      </ul>
+    </div>
+    <a class="to-server" href="pulse-server.html">
+      <span><b>Reading for a whole team?</b> pulse-server, an optional add-on, lets people read your logs over SSH without giving them a shell.</span>
+      <span class="btn sm">See pulse-server</span>
+    </a>
+  </div>
+</section>
+
+<style>
+.spans{border:0;margin:0 0 26px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.spans legend{font-weight:600;margin-bottom:10px;padding:0}
+.spans label{display:flex;gap:11px;border:1px solid var(--line);border-radius:8px;padding:14px;cursor:pointer;align-items:flex-start}
+.spans label:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--band)}
+.spans input{accent-color:var(--accent);margin-top:5px}
+.spans b{display:block}
+.spans span span{color:var(--muted);font-size:14px}
+.files{display:grid;grid-template-columns:1fr 1.1fr 2.4fr 2.6fr;gap:6px}
+.file{position:relative;border:1px solid var(--line);border-radius:6px;height:92px;overflow:hidden;padding:9px 11px;font:12.5px/1.45 var(--mono);min-width:0}
+.file i{position:absolute;inset:0 0 0 auto;width:0;background:var(--f-message);transition:width .35s ease}
+.file b,.file span{position:relative;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file b{font-weight:600}
+.file span{color:var(--ink);opacity:.78}
+#load-note{margin-top:14px;font-weight:500}
+@media (max-width:760px){.spans{grid-template-columns:minmax(0,1fr)}.files{grid-template-columns:minmax(0,1fr)}.file{height:64px}}
+</style>
+<section class="sec" id="loading">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Load only <span class="hl">as much as you need</span>.</h2>
+      <p>Rotated and compressed files are grouped with the log they came from. You choose how far back to go when you open it.</p>
+    </div>
+    <div class="skin">
+    <fieldset class="spans">
+      <legend>How far back to load</legend>
+      <label><input type="radio" name="span" value="tail" checked><span><b>Last 10,000 lines</b><span>Starts quickly. Older lines load as you scroll up</span></span></label>
+      <label><input type="radio" name="span" value="day"><span><b>Last 24 hours</b><span>Reads only the files that cover this time</span></span></label>
+      <label><input type="radio" name="span" value="all"><span><b>Everything selected</b><span>Reads all 4.3 GB of this sample</span></span></label>
+    </fieldset>
+    <div class="files" id="files">
+      <div class="file"><i></i><b>api.log.3.gz</b><span>3 days ago</span><span>176 MB</span></div>
+      <div class="file"><i></i><b>api.log.2.gz</b><span>2 days ago</span><span>184 MB</span></div>
+      <div class="file"><i></i><b>api.log.1</b><span>yesterday</span><span>2.1 GB</span></div>
+      <div class="file"><i></i><b>api.log</b><span>today</span><span>1.8 GB</span></div>
+    </div>
+    <p id="load-note" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px;margin:0}
+.spec div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.spec dt{font-weight:600}
+.spec dd{margin:0;color:var(--muted)}
+.spec code{font:13px var(--mono);color:var(--ink)}
+@media (max-width:860px){.spec{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.spec div{grid-template-columns:1fr;gap:2px}}
+</style>
+<style>
+.two-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.way{display:grid;grid-template-rows:auto 1fr auto;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;color:var(--ink);text-decoration:none;min-width:0;scroll-margin-top:80px;transition:border-color .15s,box-shadow .15s,transform .18s cubic-bezier(.3,1.6,.5,1)}
+.way:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);transform:translateY(-3px)}
+.way h3{font-size:1.3rem}
+.way>div>p{color:var(--muted);margin-top:6px}
+.way code{font:.92em var(--mono)}
+.way-go{font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.way pre{margin:0;background:#0E1913;color:#D7E6DC;border-radius:10px;padding:14px 16px;font:12.5px/1.85 var(--mono);overflow:hidden;white-space:pre}
+.way pre b{color:#FF8A7E;font-weight:600}
+.way pre i{color:#76917F;font-style:normal}
+.way-chat{display:grid;gap:10px;align-content:center;background:var(--band);border-radius:10px;padding:14px 16px;font-size:14.5px}
+.way-chat p{margin:0}
+.way-chat .note{justify-self:start;color:var(--muted);font-size:13px}
+.way-chat .you{justify-self:end;background:var(--tint);border-radius:12px 12px 3px 12px;padding:8px 13px;font-weight:500}
+.way-chat .did{display:flex;flex-wrap:wrap;gap:6px}
+.way-chat .did code{font:12px var(--mono);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 10px}
+.way-chat .it{justify-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px 12px 12px 3px;padding:9px 13px}
+@media (max-width:900px){.two-ways{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec band" id="also">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Two more ways <span class="hl">to read a log</span>.</h2>
+      <p>The engine under the app also runs in a terminal, and behind your AI assistant.</p>
+    </div>
+    <div class="two-ways">
+      <a class="way" id="terminal" href="tui.html">
+        <div><h3>In your terminal</h3><p><code>pulse-tui</code> is the viewer as one program, on this computer or over SSH.</p></div>
+        <pre aria-hidden="true"><i>14:32:13</i> <b>Error</b> api.log    checkout failed
+<i>14:32:13</i> <b>Error</b> api.log    timed out waiting for a datab
+<i>14:32:14</i> <b>Error</b> access.log POST /checkout HTTP/1.1
+<i>14:32:15</i> <b>Error</b> api.log    checkout failed
+<i>14:32:16</i> <b>Error</b> access.log POST /checkout HTTP/1.1
+<i>14:32:18</i> <b>Error</b> api.log    timed out waiting for a datab
+<i>14:32:19</i> <b>Error</b> access.log POST /checkout HTTP/1.1
+<i>14:32:23</i> <b>Error</b> access.log POST /checkout HTTP/1.1</pre>
+        <span class="way-go">See the terminal app</span>
+      </a>
+      <a class="way" id="mcp" href="mcp.html">
+        <div><h3>With your assistant</h3><p><code>pulse-mcp</code> is an MCP server. Ask in your own words and it searches the logs. It only reads.</p></div>
+        <div class="way-chat" aria-hidden="true">
+          <p class="you">Why did checkout fail around 14:32?</p>
+          <p class="did"><code>group_matches</code><code>search_logs</code><code>read_around</code></p>
+          <p class="it">Checkouts were waiting for a database connection. The pool recovered at 14:34.</p>
+          <p class="note">An example, on made-up logs.</p>
+        </div>
+        <span class="way-go">See the MCP server</span>
+      </a>
+    </div>
+  </div>
+</section>
+<section class="sec band" id="details">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>The rest of what it does.</h2>
+      <p>And where it keeps things, so you know what stays on your computer.</p>
+    </div>
+    <dl class="spec">
+      <div><dt>Formats</dt><dd>JSON lines, logfmt, syslog (RFC 3164 and 5424), access logs, console logs, or your own pattern.</dd></div>
+      <div><dt>Compressed</dt><dd><code>.gz .bz2 .xz .zst .lz4</code>, on this computer or a server.</dd></div>
+      <div><dt>Search</dt><dd>Text or regular expression, <code>field=value</code> and comparisons such as <code>ms>500</code>, with saved and recent queries.</dd></div>
+      <div><dt>Following</dt><dd>Carries on when a log rotates, and tells you how many lines arrived while you were paused.</dd></div>
+      <div><dt>Projects</dt><dd>Group sources and logs. Each project has its own severity levels and colours.</dd></div>
+      <div><dt>Times</dt><dd>Shown in your computer's time zone or in UTC. A time written without a zone is read at your computer's current offset.</dd></div>
+      <div><dt>On your disk</dt><dd>Projects, sources and searches live in a local database. Nothing is written to your servers.</dd></div>
+      <div><dt>Diagnostics</dt><dd>The app's own log holds no log text, file names, server names or passwords.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<style>
+.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px 56px;align-items:start}
+.run>div>p{color:var(--muted);margin-top:16px;max-width:48ch}
+.downloads{display:grid;gap:8px;margin-top:22px;max-width:340px}
+.downloads a{display:flex;justify-content:space-between;gap:12px;text-decoration:none;border:1px solid var(--muted);border-radius:999px;padding:11px 20px;font-weight:600;color:var(--ink)}
+.downloads a:first-child{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cmd{margin-bottom:22px}
+.cmd p{font-weight:600;margin-bottom:8px}
+.cmd div{display:flex;align-items:center;gap:10px;background:var(--band);border:1px solid var(--line);border-radius:8px;padding:10px 10px 10px 14px}
+.cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:13.5px var(--mono)}
+@media (max-width:860px){.run{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="run">
+  <div class="wrap run">
+    <div>
+      <h2>Run it <span class="hl">from source</span>.</h2>
+      <p>PulseReader is written in Rust with GPUI and runs on macOS and Linux.</p>
+      <p id="availability">There is no download yet.</p>
+      <div class="downloads" id="downloads" hidden></div>
+      <p class="run-more"><a class="btn primary" href="install.html">Step-by-step install</a></p>
+      <p>The engine and the parts that read files are public: <a href="https://github.com/PulseReader/pulse_engine">engine</a>, <a href="https://github.com/PulseReader/pulse_parser">log formats</a> and <a href="https://github.com/PulseReader/pulse_ssh">SSH</a>.</p>
+    </div>
+    <div>
+      <div class="cmd"><p>With the source, from the PulseReader folder</p><div><code>cargo run -p pulse_app</code><button class="btn sm copy" type="button">Copy</button></div></div>
+      <div class="cmd"><p>On a Mac, with its icon in the Dock</p><div><code>crates/pulse_app/scripts/run-mac.sh</code><button class="btn sm copy" type="button">Copy</button></div></div>
+      <p class="muted">You need the latest stable Rust. If a Mac build says the Metal compiler is missing, install Xcode.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.foot-pulse{display:block;width:100%;height:156px;margin-bottom:-1px;font-family:var(--mono);font-size:12px}
+.foot-pulse text{fill:var(--muted)}
+.foot-pulse text.alert{fill:var(--error);font-weight:600}
+.foot-pulse .grid{fill:none;stroke:var(--muted);stroke-width:1;opacity:.22}
+.foot-pulse .vol{fill:var(--accent);opacity:.14;transition:opacity .4s}
+.foot-pulse .vol.red{fill:var(--error);opacity:.24}
+.foot-pulse .vol.seen{opacity:.38}
+.foot-pulse .vol.red.seen{opacity:.58}
+.foot-pulse .heart{fill:var(--error);transform-box:fill-box;transform-origin:50% 50%}
+.foot-pulse path{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.foot-pulse .under{fill:var(--brand)}
+.foot-pulse .quiet{fill:none;stroke:var(--accent);opacity:.3}
+.foot-pulse .quiet.red{stroke:var(--error);opacity:.6}
+.foot-pulse .live{fill:none;stroke-width:2.6}
+.foot-pulse .dot{fill:var(--accent)}
+.foot-pulse .halo{fill:var(--accent);opacity:.2}
+.foot-pulse.still .live,.foot-pulse.still circle{display:none}
+.foot-pulse.still .quiet{opacity:1}
+.foot-body{background:var(--brand);color:var(--ink);padding:34px 0 26px}
+.foot-top{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:40px 56px;align-items:start}
+.foot-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.foot-index a{display:flex;flex-direction:column;gap:5px;padding:13px 16px 15px;border:1px solid var(--line);border-radius:10px;background:var(--ground);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.foot-index a:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.foot-index b{font-weight:600}
+.foot-index span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.foot-side{display:grid;gap:14px;justify-items:start;min-width:0}
+.foot-lead{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.foot-side p:not(.foot-lead){color:var(--muted);font-size:14.5px;line-height:1.55;max-width:44ch}
+.foot-cmd{display:flex;align-items:center;gap:10px;width:100%;background:var(--ground);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 14px}
+.foot-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:13.5px var(--mono)}
+.foot-up{color:var(--ink);font-weight:600;font-size:14.5px}
+.foot-mark{display:flex;align-items:baseline;gap:.18em;margin-top:44px;font-size:clamp(40px,12.4vw,172px);line-height:1}
+.foot-icon{width:1.02em;height:1.02em;flex:none;position:relative;top:.1em}
+.foot-icon .bar{transform-box:fill-box;transform-origin:50% 100%}
+.foot-name{font-weight:700;letter-spacing:-.04em;white-space:nowrap}
+@media (max-width:980px){.foot-top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .foot-pulse{height:128px;font-size:11px}
+  .foot-body{padding-top:28px}
+  .foot-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .foot-index a{padding:12px 13px 14px}
+  .foot-mark{margin-top:40px}
+}
+</style>
+<footer id="foot">
+  <svg class="foot-pulse" id="foot-pulse" aria-hidden="true"></svg>
+  <div class="foot-body">
+    <div class="wrap">
+      <div class="foot-top">
+        <nav class="foot-index" aria-label="Every part of this site">
+          <a href="#try"><b>Try it</b><span>A working sample window with a failed checkout to solve</span></a>
+          <a href="#request"><b>Follow a request</b><span>Filter on a request_id and see only its lines</span></a>
+          <a href="#price"><b>Pricing</b><span>Free. Reading your own logs costs nothing</span></a>
+          <a href="#themes"><b>Light and dark</b><span>Drag across the app's two themes to compare</span></a>
+          <a href="#formats"><b>Formats</b><span>Paste a line of your own and see how it reads</span></a>
+          <a href="#servers"><b>Servers</b><span>Lines over SSH, with nothing installed on the server</span></a>
+          <a href="#loading"><b>Load options</b><span>Choose how far back to read, rotated files too</span></a>
+          <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
+          <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>
+          <a href="#details"><b>Details</b><span>What else it does, and where it keeps things</span></a>
+          <a href="install.html"><b>Install</b><span>Build the app on a Mac or on Linux</span></a>
+          <a href="pulse-server.html"><b>pulse-server</b><span>Let people read logs without giving them a shell</span></a>
+          <a href="pulse-server.html#large"><b>Large logs</b><span>Indexed and searched on the server</span></a>
+          <a href="install.html#server"><b>Run the server</b><span>Set it up on Linux, with its users and service</span></a>
+        </nav>
+        <div class="foot-side">
+          <p class="foot-lead">Find the minute it broke.</p>
+          
+          <a class="btn primary" href="install.html">Open the Install page</a>
+          
+          
+          <p>It reads JSON lines, logfmt, syslog, access and console logs, and your own pattern, from plain or compressed files.</p>
+          <p>Every log line shown on this page is made up.</p>
+          <a class="foot-up" href="#top">Back to the top</a>
+        </div>
+      </div>
+      <div class="foot-mark" id="foot-mark">
+        <svg class="foot-icon" id="foot-icon" viewBox="0 0 512 512" aria-hidden="true">
+          <rect width="512" height="512" rx="116" fill="#C6E2CC"/>
+          <rect class="bar" data-k=".26" x="66" y="292" width="56" height="110" rx="12" fill="#4A5F54"/>
+          <rect class="bar" data-k=".34" x="390" y="320" width="56" height="82" rx="12" fill="#4A5F54"/>
+          <rect class="bar" data-k=".15" x="194" y="206" width="56" height="196" rx="12" fill="#A8201A"/>
+          <rect class="bar" data-k=".11" x="262" y="130" width="56" height="272" rx="12" fill="#A8201A"/>
+          <rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="#1D4DB8" stroke-width="28"/>
+        </svg>
+        <span class="foot-name" id="foot-name">PulseReader</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* When there is something to download, list it here: {label:'Download for Mac', note:'31 MB', href:'https://…'} */
+const DOWNLOADS = [];
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const smooth = () => still.matches ? 'auto' : 'smooth';
+
+if (DOWNLOADS.length) {
+  $('#availability').hidden = true;
+  const box = $('#downloads'); box.hidden = false;
+  box.innerHTML = DOWNLOADS.map(d => `<a href="${esc(d.href)}"><span>${esc(d.label)}</span><span>${esc(d.note || '')}</span></a>`).join('');
+}
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const SUN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/></svg>';
+const MOON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3Z"/></svg>';
+function paintTheme() {
+  $('#theme').innerHTML = dark() ? SUN : MOON;
+  $('#theme').setAttribute('aria-label', dark() ? 'Switch to light theme' : 'Switch to dark theme');
+  drawBars();
+}
+try { const t = localStorage.getItem('pr-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch {}
+
+/* ---------- time ---------- */
+const OFFSET = -new Date().getTimezoneOffset();
+const pad = n => String(n).padStart(2, '0');
+const sign = OFFSET < 0 ? '-' : '+';
+const TZ = `${sign}${pad(Math.abs(OFFSET) / 60 | 0)}:${pad(Math.abs(OFFSET) % 60)}`;
+const hms = s => { s = ((Math.floor(s) % 86400) + 86400) % 86400; return `${pad(s / 3600 | 0)}:${pad(s / 60 % 60 | 0)}:${pad(s % 60)}`; };
+const at = (h, m, s = 0) => h * 3600 + m * 60 + s;
+const show = t => hms(S.utc ? t - OFFSET * 60 : t);
+
+/* ---------- sample data ---------- */
+const LEVELS = ['Debug', 'Info', 'Warn', 'Error', 'Fatal'];
+const LOGS = [
+  {id:'access', name:'access.log', source:'web', json:true},
+  {id:'api', name:'api.log', source:'web', json:true},
+  {id:'db', name:'postgresql.log', source:'db', json:false},
+  {id:'deploy', name:'deploy.log', source:'local', json:false}
+];
+const SOURCES = [
+  {id:'local', name:'This computer', ssh:false},
+  {id:'web', name:'prod-web-02', ssh:true},
+  {id:'db', name:'db-01', ssh:true}
+];
+const logOf = id => LOGS.find(l => l.id === id);
+
+let seed = 7;
+const R = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const int = (a, b) => a + Math.floor(R() * (b - a + 1));
+const pick = a => a[Math.floor(R() * a.length)];
+const IPS = ['10.0.4.17', '10.0.4.22', '203.0.113.9', '198.51.100.4', '203.0.113.77'];
+let nextId = 1;
+const make = (log, t, level, msg, extra, raw, json) => ({id:nextId++, log, t, level, msg, extra, raw, json});
+
+function access(t, method, path, status, bytes) {
+  const level = status >= 500 ? 3 : status >= 400 ? 2 : 1, msg = `${method} ${path} HTTP/1.1`, extra = {status, client:pick(IPS), bytes};
+  const json = {ts:`2026-12-22T${hms(t)}${TZ}`, level:(level + 1) * 10, msg, ...extra};
+  return make('access', t, level, msg, extra, JSON.stringify(json), json);
+}
+function api(t, level, msg, extra) {
+  const json = {ts:`2026-12-22T${hms(t)}${TZ}`, level:(level + 1) * 10, msg, ...extra};
+  return make('api', t, level, msg, extra, JSON.stringify(json), json);
+}
+function db(t, level, msg) {
+  const pid = int(2100, 3900);
+  return make('db', t, level, msg, {thread:pid}, `2026-12-22 ${hms(t)}.${pad(int(0, 99))}0 [${pid}] ${LEVELS[level].toUpperCase()} ${msg}`);
+}
+function deploy(t, level, msg, extra) {
+  const rest = Object.entries(extra).map(([k, v]) => `${k}=${v}`).join(' ');
+  return make('deploy', t, level, msg, extra, `ts=2026-12-22T${hms(t)}${TZ} level=${LEVELS[level].toLowerCase()} msg="${msg}" ${rest}`);
+}
+const calm = {
+  access(t) {
+    const r = R();
+    if (r < .32) return access(t, 'GET', `/products/${int(100, 999)}`, 200, int(900, 5200));
+    if (r < .55) return access(t, 'GET', '/cart', 200, int(600, 2400));
+    if (r < .76) return access(t, 'POST', '/checkout', 200, int(180, 420));
+    if (r < .95) return access(t, 'GET', `/orders/${int(88000, 88999)}`, 200, int(2000, 6000));
+    return access(t, 'GET', '/favicon.ico', 404, 0);
+  },
+  api(t) {
+    const r = R(), order = String(int(88000, 88999));
+    if (r < .48) return api(t, 1, 'order placed', {order, ms:int(80, 420)});
+    if (r < .76) return api(t, 0, 'price cache hit', {cart:`c${int(1000, 9999)}`, items:int(1, 9)});
+    if (r < .93) return api(t, 1, 'payment captured', {order, ms:int(200, 900)});
+    return api(t, 2, 'payment gateway slow', {order, gateway:'north', ms:int(2000, 6000)});
+  },
+  db(t) {
+    const r = R();
+    if (r < .5) return db(t, 1, `checkpoint complete: wrote ${int(40, 300)} buffers`);
+    if (r < .9) return db(t, 1, `automatic vacuum of table "shop.public.${pick(['orders', 'carts', 'sessions'])}"`);
+    return db(t, 2, `temporary file written: ${int(8, 64)} MB`);
+  }
+};
+
+const START = at(14, 0), LOADED = at(14, 45), ONSET = at(14, 31, 50);
+let lines = [], causeId = 0;
+const STORY = [   // seconds after 14:32:00, log, level, message, fields
+  [5, 'api', 1, 'checkout started', {request_id:'req-8f2c', order:'88412', items:3}],
+  [6, 'api', 0, 'price cache hit', {request_id:'req-8f2c', cart:'c5520'}],
+  [6, 'access', 1, 'GET /cart HTTP/1.1', {request_id:'req-51d0', status:200, client:'10.0.4.22', bytes:1240}],
+  [7, 'api', 1, 'checkout started', {request_id:'req-c904', order:'88419', items:1}],
+  [8, 'api', 2, 'waiting for a database connection', {request_id:'req-8f2c', pool:'checkout', wait_ms:3900}],
+  [10, 'api', 2, 'waiting for a database connection', {request_id:'req-c904', pool:'checkout', wait_ms:2100}],
+  [11, 'access', 1, 'GET /products/412 HTTP/1.1', {request_id:'req-77ab', status:200, client:'10.0.4.17', bytes:3310}],
+  [13, 'api', 3, 'timed out waiting for a database connection', {request_id:'req-8f2c', pool:'checkout', ms:5000}],
+  [13, 'api', 3, 'checkout failed', {request_id:'req-8f2c', order:'88412', reason:'db_timeout', ms:5140}],
+  [13, 'access', 3, 'POST /checkout HTTP/1.1', {request_id:'req-8f2c', status:503, client:'203.0.113.9', bytes:182}],
+  [15, 'api', 3, 'checkout failed', {request_id:'req-c904', order:'88419', reason:'db_timeout', ms:5210}],
+  [15, 'access', 3, 'POST /checkout HTTP/1.1', {request_id:'req-c904', status:504, client:'198.51.100.4', bytes:182}]
+];
+function seedLines() {
+  seed = 7; nextId = 1; lines = [];
+  for (let t = START + 2; t < LOADED; t += int(4, 9)) lines.push(calm.access(t));
+  for (let t = START + 5; t < LOADED; t += int(6, 13)) lines.push(calm.api(t));
+  for (let t = START + 9; t < LOADED; t += int(22, 48)) lines.push(calm.db(t));
+  lines.push(db(ONSET, 4, 'sorry, too many clients already'));
+  for (let t = ONSET + 2; t <= at(14, 36, 50); t++) {
+    const s = t - ONSET;
+    if (R() < .2) lines.push(R() < .72 ? db(t, 4, 'sorry, too many clients already') : db(t, 2, '200 of 200 connections are in use'));
+    if (s >= 6 && R() < .3) {
+      if (s < 14) lines.push(api(t, 2, 'waiting for a database connection', {pool:'checkout', wait_ms:int(900, 4200)}));
+      else if (R() < .62) lines.push(api(t, 3, 'timed out waiting for a database connection', {pool:'checkout', ms:5000}));
+      else lines.push(api(t, 3, 'checkout failed', {order:String(int(88000, 88999)), reason:'db_timeout', ms:int(5001, 5400)}));
+    }
+    if (s >= 15 && R() < .42) lines.push(access(t, 'POST', '/checkout', R() < .6 ? 503 : 504, 182));
+  }
+  lines.push(api(at(14, 32, 31), 4, 'health check failed, restarting worker', {worker:41}));
+  lines.push(api(at(14, 34, 12), 4, 'health check failed, restarting worker', {worker:7}));
+  lines.push(deploy(at(14, 5, 2), 1, 'deploy started', {service:'checkout-api', version:'v481'}));
+  lines.push(deploy(at(14, 5, 48), 1, 'deploy finished', {service:'checkout-api', version:'v481'}));
+  lines.push(deploy(at(14, 31, 4), 1, 'deploy started', {service:'checkout-api', version:'v482'}));
+  const cause = deploy(at(14, 31, 19), 1, 'workers per host changed', {key:'WEB_CONCURRENCY', from:8, to:64});
+  causeId = cause.id; lines.push(cause);
+  lines.push(deploy(at(14, 31, 33), 1, 'deploy finished', {service:'checkout-api', version:'v482'}));
+  lines.push(deploy(at(14, 36, 24), 2, 'rollback started', {service:'checkout-api', to:'v481'}));
+  lines.push(deploy(at(14, 36, 41), 1, 'workers per host changed', {key:'WEB_CONCURRENCY', from:64, to:8}));
+  lines.push(deploy(at(14, 36, 55), 1, 'rollback finished', {service:'checkout-api', version:'v481'}));
+  for (const [s, log, level, msg, extra] of STORY) {
+    const t = at(14, 32, s), json = {ts:`2026-12-22T${hms(t)}${TZ}`, level:(level + 1) * 10, msg, ...extra};
+    lines.push(make(log, t, level, msg, extra, JSON.stringify(json), json));
+  }
+  lines.sort((a, b) => a.t - b.t || a.id - b.id);
+}
+
+/* ---------- state ---------- */
+let S;
+function freshState(utc) {
+  return {query:'', matchCase:false, regex:false, only:false, hidden:new Set(), on:{access:true, api:true, db:true, deploy:true},
+    range:{kind:'last', secs:1200}, around:null, selected:null, utc:!!utc, follow:false, started:false, pausedAt:0,
+    now:LOADED, folded:{}, raw:false, net:{}};
+}
+const domain = () => [START, Math.max(LOADED, S.now)];
+const MARGINS = [[60, '1 minute'], [300, '5 minutes'], [900, '15 minutes'], [1800, '30 minutes'], [3600, '1 hour']];
+function span() {
+  if (S.around) { const m = MARGINS[S.around.step][0]; return [S.around.t - m, S.around.t + m]; }
+  if (S.range.kind === 'all') return null;
+  if (S.range.kind === 'last') return [S.now - S.range.secs, S.now];
+  return [S.range.a, S.range.b];
+}
+
+/* ---------- search ---------- */
+const UNITS = [['ns', 1e-6], ['µs', 1e-3], ['us', 1e-3], ['ms', 1], ['s', 1000]];
+function num(text, bare) {
+  let t = String(text), scale = bare;
+  for (const [u, k] of UNITS) if (t.endsWith(u)) { t = t.slice(0, -u.length).trim(); scale = k; break; }
+  return t !== '' && isFinite(Number(t)) ? Number(t) * scale : null;
+}
+const FIELDS = new Set(['level', 'status', 'client', 'bytes', 'order', 'ms', 'cart', 'items', 'gateway', 'pool', 'wait_ms', 'request_id', 'reason', 'worker', 'thread', 'service', 'version', 'key', 'from', 'to']);
+function parseQuery(input) {
+  const words = input.match(/(?:[^\s"]+|"[^"]*"?)+/g) || [];
+  const terms = [], text = [];
+  for (const w of words) {
+    const m = w.match(/^([A-Za-z_][\w.]*)(<=|=<|>=|=>|!=|==|=|<|>)(.*)$/);
+    if (m && FIELDS.has(m[1])) terms.push({field:m[1], op:m[2], value:m[3].replace(/^"|"$/g, '')});
+    else text.push(w);
+  }
+  return {terms, text:terms.length ? text.join(' ') : input.trim()};
+}
+function fits(term, line) {
+  const value = term.field === 'level' ? LEVELS[line.level] : line.extra[term.field];
+  if (value === undefined) return false;
+  const a = num(value, 1), b = num(term.value, 1);
+  const order = a !== null && b !== null ? Math.sign(a - b) : null;
+  const same = String(value).toLowerCase() === term.value.toLowerCase() || order === 0;
+  switch (term.op) {
+    case '=': case '==': return same;
+    case '!=': return !same;
+    case '<': return order === -1;
+    case '<=': case '=<': return order === -1 || order === 0;
+    case '>': return order === 1;
+    default: return order === 1 || order === 0;
+  }
+}
+let Q = {terms:[], text:''}, finder = null, badPattern = false;
+function compile() {
+  Q = parseQuery(S.query); finder = null; badPattern = false;
+  if (!Q.text) return;
+  try {
+    finder = new RegExp(S.regex ? Q.text : Q.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), S.matchCase ? 'g' : 'gi');
+  } catch { badPattern = true; }
+}
+const extras = l => Object.entries(l.extra).map(([k, v]) => `${k}=${v}`).join(' ');
+const hits = l => { if (!finder) return false; finder.lastIndex = 0; if (finder.test(l.msg)) return true; finder.lastIndex = 0; return finder.test(extras(l)); };
+function lit(text) {
+  if (!finder) return esc(text);
+  let out = '', last = 0, m; finder.lastIndex = 0;
+  while ((m = finder.exec(text))) {
+    if (!m[0]) { finder.lastIndex++; continue; }
+    out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`; last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+
+/* ---------- what is shown ---------- */
+let view = [], counts = [0, 0, 0, 0, 0], found = [], hitAt = -1;
+function compute() {
+  compile();
+  const s = span(), inSpan = l => !s || (l.t >= s[0] && l.t <= s[1]);
+  counts = [0, 0, 0, 0, 0];
+  if (S.around) {
+    view = lines.filter(inSpan);
+    view.forEach(l => counts[l.level]++);
+  } else {
+    const base = lines.filter(l => S.on[l.log] && inSpan(l) && Q.terms.every(t => fits(t, l)) && (!S.only || !finder || hits(l)));
+    base.forEach(l => counts[l.level]++);
+    view = base.filter(l => !S.hidden.has(l.level));
+  }
+  found = finder ? view.map((l, i) => hits(l) ? i : -1).filter(i => i >= 0) : [];
+  if (hitAt >= found.length) hitAt = -1;
+}
+
+/* ---------- rows ---------- */
+const ROW = 26, scroller = $('#scroller'), rowsEl = $('#rows');
+let flashId = 0;
+function paintRows() {
+  if (!S) return;  // the size observers can fire before boot() in the hosted viewer
+  rowsEl.style.height = view.length * ROW + 'px';
+  const a = Math.max(0, Math.floor(scroller.scrollTop / ROW) - 6);
+  const b = Math.min(view.length, Math.ceil((scroller.scrollTop + scroller.clientHeight) / ROW) + 6);
+  let html = '';
+  for (let i = a; i < b; i++) {
+    const l = view[i];
+    const cls = ['row', l.id === S.selected && 'sel', S.around && l.id === S.around.id && 'anchor', l.id === flashId && 'flash'].filter(Boolean).join(' ');
+    html += `<div class="${cls}" role="option" id="line-${l.id}" aria-selected="${l.id === S.selected}" data-id="${l.id}" style="top:${i * ROW}px"><span class="tm">${show(l.t)}</span><span><span class="badge l${l.level}">${LEVELS[l.level]}</span></span><span class="lg">${logOf(l.log).name}</span><span class="m">${lit(l.msg)}<em>${lit(extras(l))}</em></span></div>`;
+  }
+  rowsEl.innerHTML = html;
+  if (S.selected && rowsEl.querySelector(`#line-${S.selected}`)) scroller.setAttribute('aria-activedescendant', `line-${S.selected}`);
+  else scroller.removeAttribute('aria-activedescendant');
+}
+function reveal(id, above) {
+  const i = view.findIndex(l => l.id === id);
+  if (i < 0) return;
+  let room = scroller.clientHeight;
+  const sheet = $('#detail');
+  if (!sheet.hidden && innerWidth <= 820) room = Math.max(ROW * 2, sheet.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
+  scroller.scrollTop = Math.max(0, i * ROW - (above !== undefined ? Math.min(above * ROW, room - ROW * 2) : room / 2 - ROW / 2));
+  paintRows();
+}
+const atBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < ROW * 1.5;
+
+/* ---------- timeline ---------- */
+const canvas = $('#bars'), lanes = $('#lanes'), frame = $('#frame');
+const LANE = 32, GAP = 4, BINS = 90;
+let sweep = 1;
+function drawBars() {
+  if (!S) return;
+  const w = lanes.clientWidth, h = LOGS.length * LANE + (LOGS.length - 1) * GAP;
+  if (!w) return;
+  const k = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  const g = canvas.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+  const css = getComputedStyle($('#app')), ground = css.getPropertyValue('--ground'), muted = css.getPropertyValue('--muted'), error = css.getPropertyValue('--error');
+  const [d0, d1] = domain(), wide = (d1 - d0) / BINS;
+  const total = LOGS.map(() => new Array(BINS).fill(0)), bad = LOGS.map(() => new Array(BINS).fill(0));
+  for (const l of lines) {
+    const row = LOGS.findIndex(x => x.id === l.log), i = Math.min(BINS - 1, Math.max(0, Math.floor((l.t - d0) / wide)));
+    total[row][i]++; if (l.level >= 3) bad[row][i]++;
+  }
+  const tallest = Math.max(1, ...total.flat()), step = (w - 4) / BINS;
+  LOGS.forEach((log, row) => {
+    const y = row * (LANE + GAP);
+    g.globalAlpha = S.on[log.id] ? 1 : .3;
+    g.fillStyle = ground; g.fillRect(0, y, w, LANE);
+    g.fillStyle = muted; g.fillRect(0, y, 2, LANE);
+    for (let i = 0; i < BINS * sweep; i++) {
+      const bar = (n, color) => { if (!n) return; const tall = Math.max(3, n / tallest * (LANE - 3)); g.fillStyle = color; g.fillRect(3 + i * step, y + LANE - tall, Math.max(1, step * .74), tall); };
+      bar(total[row][i], muted); bar(bad[row][i], error);
+    }
+  });
+  g.globalAlpha = 1;
+}
+function paintFrame() {
+  if (!S) return;  // the size observers can fire before boot() in the hosted viewer
+  const s = span(), [d0, d1] = domain(), pct = t => Math.max(0, Math.min(100, (t - d0) / (d1 - d0) * 100));
+  const vl = $('#veil-l'), vr = $('#veil-r');
+  const a = s ? pct(s[0]) : 0, b = s ? pct(s[1]) : 100;
+  frame.style.left = a + '%'; frame.style.width = (b - a) + '%';
+  vl.style.left = '0'; vl.style.width = a + '%'; vr.style.left = b + '%'; vr.style.width = (100 - b) + '%';
+  frame.setAttribute('aria-label', `Time range ${s ? show(s[0]) + ' to ' + show(s[1]) : 'everything loaded'}. Arrow keys move it, Shift and arrow keys resize it, Escape shows everything.`);
+  const tick = lanes.clientWidth < 420 ? 900 : 600;
+  let html = '';
+  for (let t = d0; t <= d1; t += tick) html += `<span class="${t > d1 - tick / 3 ? 'end' : ''}" style="left:${pct(t)}%">${show(t).slice(0, 5)}</span>`;
+  $('#axis').innerHTML = html;
+}
+function glide() {
+  if (still.matches) return;
+  frame.classList.add('glide'); clearTimeout(glide.t); glide.t = setTimeout(() => frame.classList.remove('glide'), 600);
+}
+
+/* ---------- sidebar ---------- */
+const CHEV = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
+function paintSide() {
+  const active = document.activeElement, key = active && $('#side').contains(active) ? active.dataset.key : null;
+  const per = {}; lines.forEach(l => per[l.log] = (per[l.log] || 0) + 1);
+  $('#side').innerHTML = '<h3>Sources</h3>' + SOURCES.map(src => {
+    const open = !S.folded[src.id], n = S.net[src.id];
+    const state = !src.ssh ? '<div class="state"><i></i>~/ops/checkout</div>'
+      : !n ? '<div class="state live"><i></i>Streaming over SSH</div>'
+      : n.state === 'connecting' ? '<div class="state"><i></i>Connecting</div>'
+      : `<div class="state down"><i></i>Connection lost</div><div class="state">Trying again in ${n.left} second${n.left === 1 ? '' : 's'}</div>`;
+    const net = !src.ssh ? '' : !n ? `<div class="net"><button class="link" type="button" data-cut="${src.id}" data-key="cut-${src.id}">Cut connection</button></div>`
+      : `<div class="net"><button class="link" type="button" data-plug="${src.id}" data-key="cut-${src.id}">Plug it back in</button>${n.state === 'retry' ? `<button class="link" type="button" data-try="${src.id}" data-key="try-${src.id}">Try now</button>` : ''}</div>`;
+    const logs = LOGS.filter(l => l.source === src.id).map(l => `<label class="log"><input type="checkbox" data-log="${l.id}" data-key="log-${l.id}" ${S.on[l.id] ? 'checked' : ''}><span>${l.name}</span><small>${(per[l.id] || 0).toLocaleString('en-US')}</small></label>`).join('');
+    return `<div class="src"><div class="src-head"><button class="fold" type="button" data-fold="${src.id}" data-key="fold-${src.id}" aria-expanded="${open}">${CHEV}${src.name}</button></div>${state}${net}${open ? logs : ''}${n ? '<p class="note">Lines already loaded are still here.</p>' : ''}</div>`;
+  }).join('');
+  if (key) $(`#side [data-key="${key}"]`)?.focus({preventScroll:true});
+}
+
+/* ---------- detail ---------- */
+const byId = id => lines.find(l => l.id === id);
+function paintDetail() {
+  const box = $('#detail'), l = S.selected && byId(S.selected);
+  box.hidden = !l;
+  if (!l) return;
+  const log = logOf(l.log), terms = parseQuery(S.query).terms;
+  const rows = [['level', LEVELS[l.level]], ...Object.entries(l.extra)].map(([k, v]) => {
+    const applied = terms.some(t => t.field === k && t.op === '=' && t.value.toLowerCase() === String(v).toLowerCase());
+    return `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td><button class="link" type="button" data-f="${esc(k)}" data-v="${esc(v)}">${applied ? 'Remove' : 'Filter'}</button></td></tr>`;
+  }).join('');
+  const formatted = l.json && !S.raw;
+  box.innerHTML = `<header><h3>${esc(l.msg)}</h3><button class="tg" type="button" id="close" aria-label="Close line details">✕</button></header>
+    <p class="when">${log.name} at ${show(l.t)}${S.utc ? ' UTC' : ''}</p>
+    <table class="fields"><tbody>${rows}</tbody></table>
+    <div class="raw-head"><strong>${formatted ? 'JSON' : 'Original line'}</strong>${l.json ? `<button class="link" type="button" id="flip">${formatted ? 'Show original' : 'Format JSON'}</button>` : ''}<button class="link" type="button" id="copy-line">Copy original line</button></div>
+    <pre>${esc(formatted ? JSON.stringify(l.json, null, 2) : l.raw)}</pre>
+    <button class="btn sm" type="button" id="surround">Show 1 minute around this</button>`;
+}
+
+/* ---------- everything else ---------- */
+function paintBar() {
+  $('#levels').innerHTML = LEVELS.map((n, i) => ({n, i})).reverse().map(({n, i}) => `<button type="button" class="lvl l${i}" data-level="${i}" aria-pressed="${!S.hidden.has(i)}">${n} ${counts[i]}</button>`).join('');
+  const floor = [0, 1, 2, 3, 4].find(f => [0, 1, 2, 3, 4].every(i => S.hidden.has(i) === (i < f)));
+  $('#floor').value = floor === undefined ? 'custom' : String(floor);
+  const c = $('#count');
+  c.classList.toggle('bad', badPattern);
+  c.textContent = badPattern ? 'Invalid pattern' : finder ? (hitAt >= 0 ? `${hitAt + 1} of ${found.length}` : `${found.length} ${found.length === 1 ? 'match' : 'matches'}`) : '';
+  const range = $('#range');
+  range.value = S.range.kind === 'all' ? 'all' : S.range.kind === 'last' ? String(S.range.secs) : 'custom';
+  range.options[3].textContent = S.range.kind === 'custom' ? `${show(S.range.a)} to ${show(S.range.b)}` : 'Custom';
+  $('#z-local').setAttribute('aria-pressed', !S.utc); $('#z-utc').setAttribute('aria-pressed', S.utc);
+  $('#case').setAttribute('aria-pressed', S.matchCase); $('#regex').setAttribute('aria-pressed', S.regex);
+  $('#only').checked = S.only;
+  $('#names').innerHTML = LOGS.map(l => `<span class="${S.on[l.id] ? '' : 'off'}">${l.name}</span>`).join('');
+  $('#around').hidden = !S.around;
+  if (S.around) {
+    const [, name] = MARGINS[S.around.step];
+    $('#around-text').textContent = `Surrounding lines: ${name} before and after 22 Dec, ${show(S.around.t)}, filters ignored`;
+    const s = span(), all = s[0] <= domain()[0] && s[1] >= domain()[1];
+    $('#less').disabled = S.around.step === 0;
+    $('#more').disabled = all || S.around.step === MARGINS.length - 1;
+  }
+  $('#empty').hidden = view.length > 0;
+  $('#totals').textContent = `${view.length.toLocaleString('en-US')} of ${lines.length.toLocaleString('en-US')} lines`;
+  const f = $('#follow');
+  f.textContent = S.follow ? 'Pause' : 'Follow new lines';
+  f.classList.toggle('primary', !S.follow);
+  const missed = S.started ? lines.length - S.pausedAt : 0;
+  $('#status').textContent = S.follow ? 'Following new lines' : missed > 0 ? `${missed} new since you paused` : 'Paused';
+}
+function render(keep) {
+  const stick = S.follow;
+  compute(); paintBar(); paintSide(); paintFrame(); drawBars(); paintDetail();
+  rowsEl.style.height = view.length * ROW + 'px';
+  if (stick && !keep) scroller.scrollTop = scroller.scrollHeight;
+  paintRows();
+}
+function toast(text) {
+  const t = $('#toast'); t.textContent = text; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200);
+}
+
+/* ---------- live lines and lost connections ---------- */
+let clock = null, inView = true;
+const down = () => Object.keys(S.net);
+function tick() {
+  if (!inView || S.now > at(15, 30)) return;
+  S.now += int(1, 3);
+  const due = [];
+  if (R() < .62) due.push(calm.access(S.now));
+  if (R() < .4) due.push(calm.api(S.now));
+  if (R() < .1) due.push(calm.db(S.now));
+  let arrived = 0;
+  for (const l of due) {
+    const n = S.net[logOf(l.log).source];
+    if (n) n.backlog.push(l); else { lines.push(l); arrived++; }
+  }
+  for (const id of down()) {
+    const n = S.net[id];
+    if (n.state === 'connecting') { n.delay = Math.min(40, n.delay * 2); n.left = n.delay; n.state = 'retry'; }
+    else if (--n.left <= 0) n.state = 'connecting';
+  }
+  if (arrived || down().length) render(!S.follow);
+}
+function runClock() {
+  if (clock === null && (S.started || down().length)) clock = setInterval(tick, 1000);
+}
+function stopClock() { clearInterval(clock); clock = null; }
+function setFollow(on) {
+  if (on) {
+    if (!S.started) S.started = true;
+    S.follow = true; S.around = null;
+    if (S.range.kind === 'custom') S.range = {kind:'last', secs:1200};
+  } else { S.follow = false; S.pausedAt = lines.length; }
+  runClock(); render();
+  if (on) { tick(); scroller.scrollTop = scroller.scrollHeight; }
+}
+function plug(id) {
+  const n = S.net[id]; if (!n || n.plugging) return;
+  n.plugging = true; n.state = 'connecting'; render(true);
+  const mine = S;
+  setTimeout(() => {
+    if (mine !== S || !S.net[id]) return;
+    const back = S.net[id].backlog; delete S.net[id];
+    lines.push(...back); lines.sort((a, b) => a.t - b.t || a.id - b.id);
+    render(!S.follow);
+    toast(back.length ? `${SOURCES.find(s => s.id === id).name} is back. ${back.length} lines written meanwhile were read.` : `${SOURCES.find(s => s.id === id).name} is back.`);
+  }, 900);
+}
+
+/* ---------- viewer events ---------- */
+const open = id => { S.selected = id; S.raw = false; paintDetail(); paintRows(); };
+function surround(id) {
+  const l = byId(id); if (!l) return;
+  if (S.follow) { S.follow = false; S.pausedAt = lines.length; }
+  S.around = {id, t:l.t, step:0}; S.selected = id;
+  glide(); render(); reveal(id);
+}
+rowsEl.addEventListener('click', e => { const row = e.target.closest('.row'); if (row) open(Number(row.dataset.id)); });
+scroller.addEventListener('scroll', () => {
+  paintRows();
+  if (S.follow && !atBottom()) { S.follow = false; S.pausedAt = lines.length; paintBar(); }
+});
+scroller.addEventListener('keydown', e => {
+  if (!view.length) return;
+  let i = view.findIndex(l => l.id === S.selected);
+  if (e.key === 'ArrowDown') i = i < 0 ? Math.ceil(scroller.scrollTop / ROW) : Math.min(view.length - 1, i + 1);
+  else if (e.key === 'ArrowUp') i = i < 0 ? Math.ceil(scroller.scrollTop / ROW) : Math.max(0, i - 1);
+  else if (e.key === 'Escape') { S.selected = null; paintDetail(); paintRows(); return; }
+  else if (e.key === 'Enter' && i >= 0) { $('#detail').querySelector('button')?.focus(); return; }
+  else return;
+  e.preventDefault();
+  S.selected = view[i].id; S.raw = false;
+  if (i * ROW < scroller.scrollTop) scroller.scrollTop = i * ROW;
+  else if ((i + 1) * ROW > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = (i + 1) * ROW - scroller.clientHeight;
+  paintDetail(); paintRows();
+});
+$('#detail').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'close') { S.selected = null; paintDetail(); paintRows(); scroller.focus({preventScroll:true}); }
+  else if (b.id === 'flip') { S.raw = !S.raw; paintDetail(); $('#flip').focus({preventScroll:true}); }
+  else if (b.id === 'surround') surround(S.selected);
+  else if (b.id === 'copy-line') copy(byId(S.selected).raw, b, 'Copy original line');
+  else if (b.dataset.f) {
+    const f = b.dataset.f, v = b.dataset.v;
+    const words = S.query.match(/(?:[^\s"]+|"[^"]*"?)+/g) || [];
+    const had = b.textContent === 'Remove';
+    const rest = words.filter(w => !w.toLowerCase().startsWith(f.toLowerCase() + '='));
+    if (!had) rest.push(`${f}=${/\s/.test(v) ? `"${v}"` : v}`);
+    S.query = rest.join(' '); $('#q').value = S.query; S.around = null; render();
+  }
+});
+async function copy(text, button, label) {
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { button.textContent = 'Select the text to copy'; }
+  setTimeout(() => { button.textContent = label; }, 1600);
+}
+$$('.copy').forEach(b => b.addEventListener('click', () => copy(b.previousElementSibling.dataset.cmd || b.previousElementSibling.textContent, b, 'Copy')));
+
+const filtersChanged = () => { S.around = null; hitAt = -1; render(); };
+$('#q').addEventListener('input', e => { S.query = e.target.value; filtersChanged(); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') step(e.shiftKey ? -1 : 1); });
+function step(by) {
+  if (!found.length) return;
+  hitAt = hitAt < 0 ? (by > 0 ? 0 : found.length - 1) : (hitAt + by + found.length) % found.length;
+  const id = view[found[hitAt]].id; S.selected = id; S.raw = false;
+  if (S.follow) { S.follow = false; S.pausedAt = lines.length; }
+  paintBar(); paintDetail(); reveal(id);
+}
+$('#next').addEventListener('click', () => step(1));
+$('#prev').addEventListener('click', () => step(-1));
+$('#case').addEventListener('click', () => { S.matchCase = !S.matchCase; filtersChanged(); });
+$('#regex').addEventListener('click', () => { S.regex = !S.regex; filtersChanged(); });
+$('#only').addEventListener('change', e => { S.only = e.target.checked; filtersChanged(); });
+$('#levels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = Number(b.dataset.level);
+  S.hidden.has(i) ? S.hidden.delete(i) : S.hidden.add(i);
+  filtersChanged(); $(`#levels [data-level="${i}"]`).focus({preventScroll:true});
+});
+$('#floor').addEventListener('change', e => { S.hidden = new Set([0, 1, 2, 3, 4].filter(i => i < Number(e.target.value))); filtersChanged(); });
+$('#range').addEventListener('change', e => {
+  S.range = e.target.value === 'all' ? {kind:'all'} : {kind:'last', secs:Number(e.target.value)};
+  S.around = null; glide(); render(); scroller.scrollTop = 0; paintRows();
+});
+const zone = utc => { S.utc = utc; render(true); };
+$('#z-local').addEventListener('click', () => zone(false));
+$('#z-utc').addEventListener('click', () => zone(true));
+$('#clear').addEventListener('click', () => {
+  Object.assign(S, {query:'', only:false, hidden:new Set(), range:{kind:'all'}, on:{access:true, api:true, db:true, deploy:true}});
+  $('#q').value = ''; filtersChanged();
+});
+$('#follow').addEventListener('click', () => setFollow(!S.follow));
+$('#less').addEventListener('click', () => { S.around.step--; glide(); render(); reveal(S.around.id); });
+$('#more').addEventListener('click', () => { S.around.step++; glide(); render(); reveal(S.around.id); });
+$('#back').addEventListener('click', () => { S.around = null; glide(); render(); if (S.selected) reveal(S.selected); });
+$('#side').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fold) { S.folded[b.dataset.fold] = !S.folded[b.dataset.fold]; paintSide(); $(`[data-key="fold-${b.dataset.fold}"]`).focus({preventScroll:true}); }
+  else if (b.dataset.cut) { S.net[b.dataset.cut] = {state:'retry', delay:5, left:5, backlog:[]}; S.started || (S.pausedAt = lines.length); S.started = true; runClock(); render(true); $(`[data-key="cut-${b.dataset.cut}"]`)?.focus({preventScroll:true}); }
+  else if (b.dataset.plug) plug(b.dataset.plug);
+  else if (b.dataset.try) { S.net[b.dataset.try].state = 'connecting'; render(true); }
+});
+$('#side').addEventListener('change', e => {
+  const id = e.target.dataset.log; if (!id) return;
+  S.on[id] = e.target.checked; filtersChanged();
+});
+$('#side-toggle').addEventListener('click', () => {
+  const on = $('#side').classList.toggle('open'); $('#side-toggle').setAttribute('aria-expanded', on);
+});
+$('#tl-toggle').addEventListener('click', () => {
+  const b = $('#tl-toggle'), openNow = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', openNow); $('#tl-body').hidden = !openNow;
+  if (openNow) { drawBars(); paintFrame(); }
+  paintRows();
+});
+$$('.aside button').forEach(b => b.addEventListener('click', () => {
+  S.query = b.dataset.q; $('#q').value = S.query; S.range = {kind:'all'}; S.hidden = new Set(); S.only = true;
+  if (S.follow) { S.follow = false; S.pausedAt = lines.length; }
+  glide(); filtersChanged(); scroller.scrollTop = 0; paintRows();
+  $('#app').scrollIntoView({behavior:smooth(), block:'nearest'});
+}));
+
+/* drag on the timeline */
+let drag = null;
+const timeAt = x => { const r = lanes.getBoundingClientRect(), [d0, d1] = domain(); return d0 + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (d1 - d0); };
+lanes.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const s = span(), box = frame.getBoundingClientRect(), near = e.pointerType === 'mouse' ? 8 : 18;
+  let mode = 'new';
+  if (s) {
+    if (Math.abs(e.clientX - box.left) <= near) mode = 'left';
+    else if (Math.abs(e.clientX - box.right) <= near) mode = 'right';
+    else if (e.clientX > box.left && e.clientX < box.right && box.width < lanes.clientWidth * .96) mode = 'move';
+  }
+  drag = {mode, x:e.clientX, t:timeAt(e.clientX), s:s || domain(), moved:false};
+  lanes.setPointerCapture(e.pointerId);
+});
+lanes.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.moved && Math.abs(e.clientX - drag.x) < 4) return;
+  drag.moved = true;
+  const t = timeAt(e.clientX), [d0, d1] = domain();
+  let [a, b] = drag.s;
+  if (drag.mode === 'new') [a, b] = t < drag.t ? [t, drag.t] : [drag.t, t];
+  else if (drag.mode === 'left') a = Math.min(t, b - 20);
+  else if (drag.mode === 'right') b = Math.max(t, a + 20);
+  else { const by = Math.max(d0 - a, Math.min(d1 - b, t - drag.t)); a += by; b += by; }
+  setRange(a, b);
+});
+lanes.addEventListener('pointerup', e => {
+  if (!drag) return;
+  if (!drag.moved) { const t = timeAt(e.clientX); setRange(t - 90, t + 90); }
+  drag = null;
+});
+lanes.addEventListener('pointercancel', () => { drag = null; });
+lanes.addEventListener('dblclick', () => { S.range = {kind:'all'}; S.around = null; glide(); render(); });
+function setRange(a, b) {
+  const [d0, d1] = domain();
+  S.range = {kind:'custom', a:Math.floor(Math.max(d0, a)), b:Math.ceil(Math.min(d1, b))};
+  S.around = null;
+  if (S.follow) { S.follow = false; S.pausedAt = lines.length; }
+  render(); scroller.scrollTop = 0; paintRows();
+}
+frame.addEventListener('keydown', e => {
+  const s = span() || domain(), by = e.key === 'ArrowLeft' ? -30 : e.key === 'ArrowRight' ? 30 : 0;
+  if (e.key === 'Escape') { e.preventDefault(); S.range = {kind:'all'}; S.around = null; render(); return; }
+  if (!by) return;
+  e.preventDefault();
+  if (e.shiftKey) setRange(s[0], Math.max(s[0] + 30, s[1] + by));
+  else { const [d0, d1] = domain(), m = Math.max(d0 - s[0], Math.min(d1 - s[1], by)); setRange(s[0] + m, s[1] + m); }
+});
+
+/* ---------- the four steps ---------- */
+let reached = 0;
+function paintSteps() {
+  $$('[data-step]').forEach(b => { const n = Number(b.dataset.step); b.classList.toggle('done', n < reached); b.classList.toggle('now', n === reached); if (n === reached) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+}
+let advance = null;
+function stopAdvance() {
+  clearTimeout(advance);
+  $$('[data-step]').forEach(b => b.classList.remove('counting'));
+}
+function queueAdvance(n) {
+  if (n >= 4) return;
+  const b = $(`[data-step="${n}"]`);
+  void b.offsetWidth;
+  b.classList.add('counting');
+  advance = setTimeout(() => { stopAdvance(); if (inView) investigate(n + 1, true); }, 5000);
+}
+function investigate(n, auto) {
+  stopAdvance();
+  const first = lines.find(l => l.level >= 3);
+  $('#side').classList.remove('open');
+  if (S.follow) { S.follow = false; S.pausedAt = lines.length; }
+  Object.assign(S, {query:'', only:false, hidden:new Set(), on:{access:true, api:true, db:true, deploy:true}});
+  $('#q').value = '';
+  S.range = {kind:'custom', a:at(14, 31), b:at(14, 38)}; S.around = null; S.selected = null; S.raw = false;
+  glide();
+  if (n === 1) { render(); reveal(first.id, 4); }
+  else if (n === 2) { S.selected = first.id; render(); reveal(first.id, 4); }
+  else {
+    S.around = {id:first.id, t:first.t, step:0}; S.selected = first.id; render(); reveal(first.id);
+    if (n === 4) { S.selected = causeId; flashId = causeId; paintDetail(); reveal(causeId, 3); setTimeout(() => { flashId = 0; }, 1700); }
+  }
+  reached = n; paintSteps(); queueAdvance(n);
+  const zone = $(n === 1 ? '.timeline' : n === 3 ? '#around' : '.work');
+  zone.classList.remove('ping'); void zone.offsetWidth; zone.classList.add('ping');
+  $('#found').innerHTML = [
+    '',
+    'The database, the API and the web server all turn red within a minute of 14:32.',
+    'The first error is the database refusing connections. Look at what happened just before it.',
+    'One minute either side, from every log, whatever filters you had on.',
+    '<span>Deploy v482 raised workers per host from 8 to 64. 31 seconds later the database ran out of connections.</span>'
+  ][n];
+  const lead = innerWidth > 860 ? $('.trail') : $('#found'), top = lead.getBoundingClientRect().top;
+  if (!auto && (top > innerHeight * .2 || top < 60)) lead.scrollIntoView({behavior:smooth(), block:'start'});
+}
+$$('[data-step]').forEach(b => b.addEventListener('click', () => investigate(Number(b.dataset.step))));
+['pointerdown', 'keydown'].forEach(type => $('#app').addEventListener(type, stopAdvance));
+$$('.aside button').forEach(b => b.addEventListener('click', stopAdvance));
+function reset() {
+  stopAdvance(); stopClock(); seedLines(); S = freshState(S && S.utc); reached = 0; flashId = 0; hitAt = -1;
+  $('#q').value = ''; $('#found').textContent = ''; $('#side').classList.remove('open');
+  render(); paintSteps();
+  reveal(lines.find(l => l.level >= 3).id, 5);
+}
+$('#reset').addEventListener('click', reset);
+
+/* ---------- light and dark ---------- */
+$('#cut').addEventListener('input', e => $('#compare').style.setProperty('--cut', e.target.value + '%'));
+
+/* ---------- formats ---------- */
+const FORMATS = [
+  {id:'json', name:'JSON lines', sample:'{"ts":"2026-12-22T14:32:04Z","level":40,"msg":"payment gateway timed out","order":"88450","ms":30000}'},
+  {id:'logfmt', name:'Logfmt', sample:'ts=2026-12-22T14:10:44Z level=warn msg="retry scheduled" job=capture-612 attempt=2 wait=15s'},
+  {id:'rfc5424', name:'Syslog, RFC 5424', sample:'<34>1 2026-12-22T19:40:46+05:30 mymachine su - ID47 - \'su root\' failed for lonvick on /dev/pts/8'},
+  {id:'rfc3164', name:'Syslog, RFC 3164', sample:'<30>Dec 22 14:10:48 db-01 systemd: Started Daily apt upgrade.'},
+  {id:'access', name:'Access logs', sample:'10.0.4.17 - - [22/Dec/2026:14:10:46 +0000] "POST /checkout HTTP/1.1" 504 182 "-" "curl/8.5.0"'},
+  {id:'console', name:'Console logs', sample:'2026-12-22 14:10:46.502 [main] INFO Server listening on port 8080'},
+  {id:'custom', name:'Your own pattern', sample:'14:10:46 | payments | WARN | card declined | alice'}
+];
+const PATTERN = '^(?<time>[\\d:]+) \\| (?<service>\\w+) \\| (?<level>\\w+) \\| (?<message>[^|]+) \\| (?<user>\\w+)$';
+const SEVERITY = ['emerg', 'alert', 'crit', 'err', 'warning', 'notice', 'info', 'debug'];
+const part = (m, i, kind, name, value) => m[i] === undefined ? null : {a:m.indices[i][0], b:m.indices[i][1], kind, name, value:value !== undefined ? value : m[i]};
+const READ = {
+  json(s) {
+    let o; try { o = JSON.parse(s); } catch { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const out = [], re = /"((?:[^"\\]|\\.)*)"\s*:\s*("(?:[^"\\]|\\.)*"|\{[^{}]*\}|\[[^\[\]]*\]|[^,{}\[\]]+)/dg;
+    let m;
+    while ((m = re.exec(s))) {
+      const key = m[1];
+      const kind = ['ts', 'timestamp', 'time'].includes(key) ? 'time' : ['level', 'lvl', 'severity', 'log.level', 'loglevel'].includes(key) ? 'level' : ['msg', 'message'].includes(key) ? 'message' : 'other';
+      out.push(part(m, 2, kind, key, m[2].replace(/^"|"$/g, '')));
+    }
+    return out;
+  },
+  logfmt(s) {
+    const re = /\s*([^\s="]+)=("(?:[^"\\]|\\.)*"|[^\s"]*)/dgy, out = [];
+    let m;
+    while ((m = re.exec(s))) {
+      const key = m[1];
+      const kind = ['ts', 'time', 'timestamp'].includes(key) ? 'time' : ['level', 'lvl', 'severity'].includes(key) ? 'level' : ['msg', 'message'].includes(key) ? 'message' : 'other';
+      out.push(part(m, 2, kind, key, m[2].replace(/^"|"$/g, '')));
+    }
+    return out.length >= 2 ? out : null;
+  },
+  rfc5424(s) {
+    const m = /^<(\d{1,3})>1 (\S+) (\S+) (\S+) (\S+) (\S+) (-|(?:\[(?:\\.|[^\]\\])*\])+) ?(.*)$/d.exec(s);
+    if (!m) return null;
+    return [part(m, 1, 'level', 'priority', SEVERITY[m[1] % 8]), part(m, 2, 'time', 'time'), part(m, 3, 'other', 'host'),
+      m[4] !== '-' && part(m, 4, 'other', 'process'), m[5] !== '-' && part(m, 5, 'other', 'pid'), m[6] !== '-' && part(m, 6, 'other', 'id'),
+      m[7] !== '-' && part(m, 7, 'other', 'data'), part(m, 8, 'message', 'message')];
+  },
+  access(s) {
+    const m = /^(\S+) \S+ (\S+) \[([^\]]+)\] "([^"]*)" (\d{3}) (\d+|-)(?: "([^"]*)" "([^"]*)")?/d.exec(s);
+    if (!m) return null;
+    const level = m[5] >= 500 ? 'error' : m[5] >= 400 ? 'warn' : 'info';
+    return [part(m, 1, 'other', 'client'), m[2] !== '-' && part(m, 2, 'other', 'user'), part(m, 3, 'time', 'time'), part(m, 4, 'message', 'message'),
+      {...part(m, 5, 'level', 'status'), level}, part(m, 6, 'other', 'bytes'), m[7] && m[7] !== '-' && part(m, 7, 'other', 'referrer'), m[8] && part(m, 8, 'other', 'agent')];
+  },
+  console(s) {
+    const m = /^(\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)\s+(?:\[([^\]]+)\]\s+)?(TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|FATAL|CRITICAL)\b:?\s+(.*)$/di.exec(s);
+    if (!m) return null;
+    return [part(m, 1, 'time', 'time'), part(m, 2, 'other', 'thread'), part(m, 3, 'level', 'level'), part(m, 4, 'message', 'message')];
+  },
+  rfc3164(s) {
+    const m = /^(?:<(\d{1,3})>)?((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ \d]\d \d\d:\d\d:\d\d) (\S+) ([^:\[\s]+)(?:\[(\d+)\])?: (.*)$/d.exec(s);
+    if (!m) return null;
+    return [m[1] !== undefined && part(m, 1, 'level', 'priority', SEVERITY[m[1] % 8]), part(m, 2, 'time', 'time'), part(m, 3, 'other', 'host'),
+      part(m, 4, 'other', 'process'), part(m, 5, 'other', 'pid'), part(m, 6, 'message', 'message')];
+  },
+  custom(s) {
+    let re; try { re = new RegExp($('#pattern').value, 'd'); } catch { return 'bad'; }
+    const m = re.exec(s);
+    if (!m || !m.indices.groups) return null;
+    return Object.entries(m.indices.groups).filter(([, at]) => at).map(([name, [a, b]]) => ({a, b, name, value:m.groups[name],
+      kind:['time', 'timestamp', 'ts'].includes(name) ? 'time' : ['level', 'severity'].includes(name) ? 'level' : ['message', 'msg'].includes(name) ? 'message' : 'other'}));
+  }
+};
+function levelName(value) {
+  const v = String(value).toLowerCase();
+  if (/^\d+$/.test(v)) return LEVELS[v >= 50 ? 4 : v >= 40 ? 3 : v >= 30 ? 2 : v >= 20 ? 1 : 0];
+  const map = {trace:0, dbg:0, debug:0, information:1, notice:1, info:1, warning:2, warn:2, err:3, error:3, critical:4, crit:4, emerg:4, alert:4, panic:4, fatal:4};
+  return v in map ? LEVELS[map[v]] : null;
+}
+let chosen = 'json', auto = false;
+const ORDER = ['json', 'rfc5424', 'access', 'console', 'rfc3164', 'logfmt'];
+function paintParse() {
+  for (const box of [$('#sample'), $('#pattern')]) if (box.offsetParent) { box.style.height = 'auto'; box.style.height = box.scrollHeight + 2 + 'px'; }
+  const s = $('#sample').value.trim().split('\n')[0];
+  let used = chosen, parts = null;
+  if (auto && chosen !== 'custom') used = ORDER.find(id => READ[id](s)) || null;
+  if (used) parts = READ[used](s);
+  $$('#chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.format === (used || chosen)));
+  const verdict = $('#verdict'), name = id => FORMATS.find(f => f.id === id).name;
+  const ok = Array.isArray(parts) && parts.some(Boolean);
+  verdict.classList.toggle('bad', !ok);
+  if (parts === 'bad') verdict.textContent = 'The pattern has a mistake in it. Check for unclosed brackets.';
+  else if (!ok) verdict.textContent = chosen === 'custom' ? 'This line doesn’t fit your pattern.' : s ? 'No built-in format reads this line. Describe it under “Your own pattern”.' : 'Paste a line to test it.';
+  else {
+    const found = parts.filter(Boolean);
+    verdict.textContent = `This line fits ${used === 'custom' ? 'your pattern' : name(used)}, with ${found.length} fields.`;
+  }
+  const list = ok ? parts.filter(Boolean).sort((a, b) => a.a - b.a) : [];
+  let html = '', last = 0;
+  for (const p of list) {
+    if (p.a < last) continue;
+    html += esc(s.slice(last, p.a)) + `<b class="k-${p.kind}" title="${esc(p.name)}">${esc(s.slice(p.a, p.b))}</b>`; last = p.b;
+  }
+  $('#parsed').innerHTML = html + esc(s.slice(last)) || '&nbsp;';
+  const rank = {time:0, level:1, message:2, other:3}, label = {time:'Time', level:'Level', message:'Message'};
+  $('#parsed-fields').innerHTML = [...list].sort((a, b) => rank[a.kind] - rank[b.kind]).map(p => {
+    const lv = p.kind === 'level' && levelName(p.level || p.value);
+    const value = lv ? `<span class="badge l${LEVELS.indexOf(lv)}">${lv}</span> from ${esc(p.name)} ${esc(p.value)}` : esc(p.value);
+    return `<tr><td><b class="k-${p.kind}">${label[p.kind] || esc(p.name)}</b></td><td>${value}</td></tr>`;
+  }).join('');
+}
+function choose(id) {
+  chosen = id; auto = false;
+  $('#sample').value = FORMATS.find(f => f.id === id).sample;
+  $('#pattern-box').hidden = id !== 'custom';
+  paintParse();
+}
+$('#chips').innerHTML = FORMATS.map(f => `<button type="button" data-format="${f.id}" aria-pressed="false">${f.name}</button>`).join('');
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.format); });
+$('#sample').addEventListener('input', () => { if (chosen !== 'custom') auto = true; paintParse(); });
+$('#pattern').value = PATTERN;
+$('#pattern').addEventListener('input', paintParse);
+choose('json');
+
+/* ---------- add a server ---------- */
+const HOSTS = [['prod-web-02', 'deploy@10.0.4.17', 'SHA256:9yQe0m1c7S4bXv2rKfTqWJ8nZp5dLhA3uGoVtE6iRs0'], ['db-01', 'postgres@10.0.4.31', 'SHA256:Lk2nVb7QxW4tYp9sHd3fGj6mRc1zAo8eUi5rTq0vXyM'], ['staging-1', 'deploy@10.0.9.2', 'SHA256:Pz4mQr8tNv1cXk6bWy3hJf9sLd2gAe7uOi5oHj0nBqT']];
+let ssh = {step:'hosts', host:0, trusted:new Set()}, tail = null, sshSeen = false;
+function paintSsh(focus) {
+  clearInterval(tail); tail = null;
+  const box = $('#ssh'), [name, who, print] = HOSTS[ssh.host];
+  if (ssh.step === 'hosts') box.innerHTML = `<h3>SSH servers</h3><p>Servers in your ~/.ssh/config appear here automatically.</p><ul class="hosts">${HOSTS.map((h, i) => `<li><strong>${h[0]}</strong><span>${h[1]}</span><button class="btn sm" type="button" data-host="${i}">Connect</button></li>`).join('')}</ul>`;
+  else if (ssh.step === 'trust') box.innerHTML = `<h3>Is this the right server?</h3><p>You haven’t connected to ${name} from this computer before. Compare this fingerprint with one from whoever runs the server.</p><div class="print"><small>ssh-ed25519</small>${print}</div><div class="row-btns"><button class="btn primary" type="button" data-go="files">Trust and connect</button><button class="btn" type="button" data-go="hosts">Don’t connect</button></div>`;
+  else if (ssh.step === 'files') {
+    box.innerHTML = `<h3>Choose logs on ${name}</h3><p>Rotated files are grouped with the log they came from.</p><div class="picks">${[['access.log', '+ access.log.1, access.log.2.gz', true], ['api.log', '+ api.log.1', true], ['error.log', '', false]].map(f => `<label><input type="checkbox" ${f[2] ? 'checked' : ''} value="${f[0]}"><span>${f[0]}</span><small>${f[1]}</small></label>`).join('')}</div><div class="row-btns"><button class="btn primary" type="button" data-go="stream" id="open-logs">Add to Checkout incident</button><button class="btn" type="button" data-go="hosts">Back</button></div>`;
+  } else {
+    box.innerHTML = `<h3>${name}</h3><p>${who}. Streaming ${esc(ssh.files.join(' and '))} over SSH.</p><div class="tail" id="tail"></div><div class="row-btns"><button class="btn" type="button" data-go="hosts">Add another server</button></div>`;
+    stream();
+  }
+  if (focus) box.querySelector('button, input')?.focus({preventScroll:true});
+}
+function streamLine() {
+  const el = $('#tail'); if (!el) return;
+  const t = at(14, 45) + el.childElementCount * 3 + int(0, 2);
+  const row = document.createElement('div');
+  const code = R() < .1 ? 404 : 200;
+  const file = pick(ssh.files);
+  row.textContent = file.startsWith('access') ? `${hms(t)}  ${code === 404 ? 'Warn ' : 'Info '}  GET /orders/${int(88000, 88999)} HTTP/1.1  status=${code}`
+    : file.startsWith('api') ? `${hms(t)}  Info   order placed  order=${int(88000, 88999)} ms=${int(80, 420)}`
+    : `${hms(t)}  Warn   upstream response is buffered to a temporary file`;
+  el.append(row);
+  while (el.childElementCount > 40) el.firstChild.remove();
+}
+function stream() {
+  for (let i = 0; i < 5; i++) streamLine();
+  if (still.matches) return;
+  tail = setInterval(() => { if (sshSeen) streamLine(); }, 1100);
+}
+$('#ssh').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.host !== undefined) { ssh.host = Number(b.dataset.host); ssh.step = ssh.trusted.has(ssh.host) ? 'files' : 'trust'; }
+  else if (b.dataset.go) {
+    if (b.dataset.go === 'files') ssh.trusted.add(ssh.host);
+    if (b.dataset.go === 'stream') ssh.files = [...$('#ssh').querySelectorAll('input:checked')].map(i => i.value);
+    ssh.step = b.dataset.go;
+  }
+  paintSsh(true);
+});
+$('#ssh').addEventListener('change', () => {
+  const b = $('#open-logs'); if (!b) return;
+  const n = $('#ssh').querySelectorAll('input:checked').length;
+  b.disabled = !n;
+});
+paintSsh();
+
+/* ---------- how far back ---------- */
+const SPANS = {
+  tail:{fill:[0, 0, 0, 6], note:'Reads just the end of api.log. Older lines load as you scroll up.'},
+  day:{fill:[0, 0, 42, 100], note:'Reads api.log and the part of api.log.1 written in the last 24 hours. The older files are left alone.'},
+  all:{fill:[100, 100, 100, 100], note:'Reads all 4.3 GB. The window holds 2,000 lines at a time and fetches more as you scroll.'}
+};
+function paintLoad() {
+  const key = $('input[name="span"]:checked').value;
+  $$('#files .file i').forEach((i, n) => { i.style.width = SPANS[key].fill[n] + '%'; });
+  $('#load-note').textContent = SPANS[key].note;
+}
+$$('input[name="span"]').forEach(i => i.addEventListener('change', paintLoad));
+paintLoad();
+
+/* ---------- start ---------- */
+$('#theme').addEventListener('click', e => {
+  const next = dark() ? 'light' : 'dark', button = e.currentTarget.getBoundingClientRect();
+  const apply = () => { root.dataset.theme = next; try { localStorage.setItem('pr-theme', next); } catch {} paintTheme(); };
+  if (!document.startViewTransition || still.matches) return apply();
+  const x = button.x + button.width / 2, y = button.y + button.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`]}, {duration:560, easing:'cubic-bezier(.3,0,.1,1)', pseudoElement:'::view-transition-new(root)'})).catch(() => {});
+});
+new MutationObserver(paintTheme).observe(root, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+new ResizeObserver(() => { drawBars(); paintFrame(); paintRows(); }).observe(lanes);
+new ResizeObserver(() => paintRows()).observe(scroller);
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(e => { inView = e[0].isIntersecting; }).observe($('#app'));
+  new IntersectionObserver(e => { sshSeen = e[0].isIntersecting; }).observe($('#ssh'));
+} else sshSeen = true;
+
+function boot(saved) {
+  if (innerWidth <= 520) $('#q').placeholder = 'Search, or field=value';
+  reset();
+  if (saved && saved.q) { S.query = saved.q; $('#q').value = saved.q; render(); }
+  if (saved && saved.line) { $('#sample').value = saved.line; paintParse(); }
+  paintTheme();
+  if (document.fonts) document.fonts.ready.then(() => { drawBars(); paintFrame(); paintParse(); });
+}
+
+/* ---------- the app taken apart, put together and toured as you scroll ---------- */
+(() => {
+  const show = $('#show'), stage = $('#stage'), view = $('#view'), under = $('#under'), over = $('#over');
+  const win = $('#win'), dim = $('#dim'), lift = $('#lift'), intro = $('#intro'), notes = $('#notes'), cue = $('#cue');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.append(n); return n; };
+  const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n)), mix = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const span = (p, a, b) => clamp((p - a) / (b - a));
+
+  /* Isometric drawing: each plate is 400 by 250 flat units, T thick. */
+  const PW = 400, PH = 250, T = 12, CX = 500, C = .866, WORLD_W = 800, WORLD_H = 950;
+  const P = (x, y, z = 0) => { const u = x - PW / 2, v = y - PH / 2; return [CX + C * (u - v), .5 * (u + v) - z]; };
+  const str = list => list.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const outline = (x0, y0, x1, y1, r) => {
+    const o = [];
+    for (const [cx, cy, a0] of [[x1 - r, y0 + r, -90], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, 90], [x0 + r, y0 + r, 180]])
+      for (let i = 0; i <= 6; i++) { const a = (a0 + i * 15) * Math.PI / 180; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return o;
+  };
+  const line = {stroke:'var(--edge)', 'stroke-width':1.1};
+  /* A slab with rounded corners; "map" turns flat coordinates and a height into screen points. */
+  function slab(g, x0, y0, x1, y1, z, h, r, top, side, map = P) {
+    const o = outline(x0, y0, x1, y1, r), hi = o.map(q => map(q[0], q[1], z + h)), lo = o.map(q => map(q[0], q[1], z));
+    let walls = '', edge = '', open = false;
+    for (let i = 0; i < o.length; i++) {
+      const j = (i + 1) % o.length, facing = (o[j][1] - o[i][1]) - (o[j][0] - o[i][0]) > 1e-6;
+      if (!facing) { open = false; continue; }
+      walls += `M${str([hi[i]])}L${str([hi[j]])}L${str([lo[j]])}L${str([lo[i]])}Z`;
+      edge += (open ? '' : `M${str([hi[i]])}L${str([lo[i]])}`) + `L${str([lo[j]])}`;
+      open = true;
+    }
+    el('path', {d:walls, fill:side, stroke:side, 'stroke-width':.6}, g);
+    el('path', {d:edge, fill:'none', ...line}, g);
+    el('polygon', {points:str(hi), fill:top, ...line}, g);
+  }
+  function box(g, x, y, w, d, z, h, top = 'var(--face)', left = 'var(--side)', right = 'var(--side2)') {
+    const t = (a, b) => P(a, b, z + h), u = (a, b) => P(a, b, z), s = {stroke:'var(--edge)', 'stroke-width':.8};
+    el('polygon', {points:str([t(x, y + d), t(x + w, y + d), u(x + w, y + d), u(x, y + d)]), fill:left, ...s}, g);
+    el('polygon', {points:str([t(x + w, y), t(x + w, y + d), u(x + w, y + d), u(x + w, y)]), fill:right, ...s}, g);
+    return el('polygon', {points:str([t(x, y), t(x + w, y), t(x + w, y + d), t(x, y + d)]), fill:top, ...s}, g);
+  }
+  const flat = (g, x, y, w, d, z, fill, r = 3, extra = {}) => el('polygon', {points:str(outline(x, y, x + w, y + d, Math.min(r, w / 2, d / 2)).map(q => P(q[0], q[1], z))), fill, ...extra}, g);
+  function say(g, x, y, z, text, size = 15, fill = 'var(--ink)') {
+    const [X, Y] = P(x, y, z);
+    el('text', {transform:`matrix(${C} .5 ${-C} .5 ${X.toFixed(1)} ${Y.toFixed(1)})`, 'font-size':size, fill, 'font-weight':600}, g).textContent = text;
+  }
+  function drum(g, x, y, r, z, h) {
+    const [X, Y] = P(x, y, z), rx = r * 1.2247, ry = r * .7071;
+    el('path', {d:`M${X - rx} ${Y - h}V${Y}A${rx} ${ry} 0 0 0 ${X + rx} ${Y}V${Y - h}Z`, fill:'var(--side)', ...line}, g);
+    el('ellipse', {cx:X, cy:Y - h, rx, ry, fill:'var(--face)', ...line}, g);
+  }
+
+  /* The five plates, bottom first. */
+  let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const draw = [
+    g => { /* files and servers */
+      for (let k = 0; k < 3; k++) box(g, 34, 146, 76, 66, T + k * 10, 6);
+      for (let k = 0; k < 4; k++) flat(g, 44, 156 + k * 13, k % 2 ? 44 : 56, 5, T + 26.5, 'var(--bar)');
+      for (let k = 0; k < 4; k++) { box(g, 158, 146, 96, 66, T + k * 16, 12); const [X, Y] = P(170, 212, T + k * 16 + 6); el('ellipse', {cx:X, cy:Y, rx:3.2, ry:3.2, fill:'var(--live)'}, g).setAttribute('class', 'shim'); g.lastChild.style.setProperty('--d', k * .4 + 's'); }
+      drum(g, 330, 180, 31, T, 24); drum(g, 330, 180, 31, T + 28, 24);
+      say(g, 34, 238, T, 'deploy.log', 14); say(g, 162, 238, T, 'prod-web-02', 14); say(g, 306, 238, T, 'db-01', 14);
+    },
+    g => { /* formats: one line per row, split into coloured fields */
+      [58, 98, 138, 178, 214].forEach((y, row) => {
+        let x = 28;
+        [['var(--f-time)', 68], ['var(--f-level)', 34], ['var(--f-message)', 118 + (row * 37) % 40], ['var(--f-other)', 58]].forEach(([fill, w], k) => {
+          const top = box(g, x, y, Math.min(w, 376 - x), 19, T, 7, fill, fill, fill);
+          top.setAttribute('class', 'shim'); top.style.setProperty('--d', (row * .34 + k * .09) + 's');
+          x += w + 9;
+        });
+      });
+    },
+    g => { /* one timeline: a row of bars for each log */
+      [22, 80, 138, 196].forEach((y, row) => {
+        flat(g, 14, y, 372, 44, T + .4, 'var(--chrome)', 6, {stroke:'var(--edge)', 'stroke-width':.6});
+        for (let i = 0; i < 29; i++) {
+          const hot = i >= 19 && i <= 23, n = rand();
+          const h = hot ? (row === 3 ? 8 + n * 8 : 24 + n * 22) : row === 3 ? (n > .6 ? 4 + n * 7 : 0) : 6 + n * 15;
+          if (h) box(g, 22 + i * 12.3, y + 16, 8, 14, T, h, hot && row < 3 ? 'var(--error)' : 'var(--bar)', hot && row < 3 ? 'var(--error)' : 'var(--bar-side)', hot && row < 3 ? 'var(--error)' : 'var(--bar-side)');
+        }
+      });
+    },
+    g => { /* search and levels */
+      flat(g, 26, 40, 348, 46, T + .5, 'var(--face)', 9, {stroke:'var(--soft)', 'stroke-width':2.2});
+      say(g, 40, 70, T + .5, 'gateway ms>3000', 19);
+      [['Fatal', 'var(--fatal)'], ['Error', 'var(--error)'], ['Warn', 'var(--f-level)'], ['Info', 'var(--face)'], ['Debug', 'var(--face)']].forEach(([name, fill], k) => {
+        box(g, 26 + k * 71, 108, 60, 40, T, 13, fill, 'var(--side)', 'var(--side2)');
+        say(g, 33 + k * 71, 134, T + 13, name, 15, k < 2 ? 'var(--ground)' : 'var(--ink)');
+      });
+      [174, 196, 218].forEach((y, row) => {
+        flat(g, 28, y, 56, 9, T + .5, 'var(--bar)');
+        flat(g, 94, y, 90 + row * 14, 9, T + .5, 'var(--line)');
+        flat(g, 192 + row * 14, y - 3, 58, 15, T + .6, 'var(--hit)');
+        flat(g, 258 + row * 14, y, 80 - row * 12, 9, T + .5, 'var(--line)');
+      });
+    },
+    () => {}
+  ];
+  const names = [['Your files and servers', 'Sources'], ['Any format', 'Formats'], ['One timeline', 'Timeline'], ['Search and levels', 'Search'], ['The window', 'Window'], ['The time frame', 'Frame']];
+  const guides = el('g', {}, under), plates = draw.map((paint, i) => {
+    const g = el('g', {}, under);
+    slab(g, 0, 0, PW, PH, 0, T, 24, 'var(--face)', 'var(--side)');
+    paint(g);
+    const rim = outline(0, 0, PW, PH, 24);
+    g.shadow = el('polygon', {points:str(rim.map(q => P(q[0], q[1], -26))), fill:'#08200f', opacity:0});
+    g.prepend(g.shadow);
+    g.glow = el('polygon', {points:str(rim.map(q => P(q[0], q[1], T))), fill:'none', stroke:'var(--soft)', 'stroke-width':4, opacity:0}, g);
+    return g;
+  });
+  const corners = [[0, PH], [PW, PH], [PW, 0]].map(c => P(c[0], c[1], 0));
+  const lines = corners.map(() => el('path', {class:'guide'}, guides));
+  const packets = [0, 1, 2, 0, 2, 1].map((c, i) => { const n = el('ellipse', {rx:5, ry:3.4, class:'packet' + (i === 4 ? ' red' : '')}, guides); n.style.setProperty('--d', (i * .43).toFixed(2) + 's'); return [n, c]; });
+  const ring = el('g', {}, over);
+  const tags = names.map(([long, short], i) => { const t = document.createElement('button'); t.type = 'button'; t.className = 'tag'; t.dataset.long = long; t.dataset.short = short; t.setAttribute('aria-controls', 'part-' + i); t.setAttribute('aria-expanded', 'false'); view.append(t); return t; });
+
+  /* The window screenshot is 1440 by 900; these are the places the tour visits. */
+  const K_IMG = PW / 1440;
+  const STOPS = [
+    {cam:[596, 176, 844, 214], lift:[1229, 215, 198, 140]},
+    {cam:[262, 40, 640, 150], lift:[271, 142, 488, 34]},
+    {cam:[262, 396, 850, 300], lift:[264, 540, 846, 25]},
+    {cam:[1004, 400, 436, 462], lift:[1133, 810, 186, 34]}
+  ];
+  let vw = 0, vh = 0, k = 1, ox = 0, oy = 0, flatS = 1, flatX = 0, flatY = 0, narrow = false;
+  let target = 0, now = 0, raf = 0, born = 0, stop = -2, shownRing = '';
+  /* picking a layer: which one, how far each has slid out, and where each sits at rest (for the pointer) */
+  let hover = -1, leaving = 0, zones = [];
+  const pull = [0, 0, 0, 0, 0, 0], speed = [0, 0, 0, 0, 0, 0];
+  const still_ = () => still.matches;
+
+  function size() {
+    vw = view.clientWidth; vh = view.clientHeight;
+    if (!vw || !vh) return;
+    narrow = innerWidth <= 860;
+    k = narrow ? Math.min(vw / 700, vh / 940) : Math.min(vw / WORLD_W, vh / WORLD_H, 1.05);
+    ox = (vw - WORLD_W * k) / 2 - (narrow ? 20 * k : 0); oy = (vh - WORLD_H * k) / 2;
+    flatS = Math.min(vw * .95 / 1440, vh * .88 / 900);
+    flatX = narrow ? (vw - 1440 * flatS) / 2 : Math.max(8, (vw - 1440 * flatS) / 2 - 8); flatY = (vh - 900 * flatS) / 2;
+    tags.forEach(t => { t.textContent = narrow ? t.dataset.short : t.dataset.long; t.wide = t.offsetWidth; });
+    shownRing = '';
+    paint();
+  }
+  const camera = rect => {
+    if (!rect) return [flatS, flatX, flatY];
+    const [x, y, w, h] = rect, s = Math.min(vw * .94 / w, vh * .74 / h, Math.max(flatS * 3, .9));
+    let cx = vw / 2 - s * (x + w / 2), cy = vh / 2 - s * (y + h / 2);
+    if (1440 * s > vw) cx = clamp(cx, vw - 1440 * s - 14, 14);
+    if (900 * s > vh) cy = clamp(cy, vh - 900 * s - 14, 14);
+    return [s, cx, cy];
+  };
+
+  function paint() {
+    if (!vw) return;
+    const p = now, age = born ? (performance.now() - born) / 1000 : 9;
+    const open = still_() ? 1 : 1 - ease(span(p, .025, .17)), turn = still_() ? 0 : ease(span(p, .17, .3));
+    const gone = span(p, .19, .27);
+    /* plates: ys is where each rests, at is where it is drawn once slid out */
+    const reach = narrow ? 62 : 104;
+    const out = i => [-reach * pull[i], .2 * reach * pull[i]];
+    const faded = i => 1 - (1 - clamp(pull[i])) * clamp(Math.max(.8 * Math.max(0, ...pull.slice(0, i)), .5 * Math.max(0, ...pull.slice(i + 1))));
+    const most = clamp(Math.max(...pull));
+    const ys = [], drawn = [];
+    for (let i = 0; i < 5; i++) {
+      const drop = still_() ? 0 : Math.pow(1 - clamp((age - .1 * i) / .8), 3) * -110;
+      const y = mix(528 - i * T, 768 - i * 126, open) + drop, x = 0, [dx, dy] = out(i);
+      ys.push([x, y]); drawn.push([x + dx, y + dy]);
+      plates[i].setAttribute('transform', `translate(${(ox + k * (x + dx)).toFixed(1)} ${(oy + k * (y + dy)).toFixed(1)}) scale(${k.toFixed(4)})`);
+      plates[i].style.opacity = (still_() ? 1 : clamp((age - .1 * i) / .25)) * (1 - gone) * faded(i);
+      plates[i].glow.setAttribute('opacity', clamp(pull[i]).toFixed(3));
+      plates[i].shadow.setAttribute('opacity', (.2 * clamp(pull[i])).toFixed(3));
+    }
+    guides.style.opacity = clamp(open * 1.6 - .6) * (still_() ? 1 : clamp((age - .7) / .4)) * (1 - .8 * most);
+    corners.forEach((c, n) => {
+      const x = ox + k * c[0], y0 = oy + k * (ys[0][1] + c[1]), y1 = oy + k * (ys[4][1] + c[1] - T);
+      lines[n].setAttribute('d', `M${x.toFixed(1)} ${y0.toFixed(1)}V${y1.toFixed(1)}`);
+      packets.forEach(([node, on]) => { if (on === n) { node.setAttribute('cx', x.toFixed(1)); node.setAttribute('cy', y0.toFixed(1)); node.style.setProperty('--rise', Math.max(0, y0 - y1).toFixed(0)); } });
+    });
+    /* the window: from lying on the stack to facing you */
+    const s = K_IMG, [wx, wy] = drawn[4];
+    const iso = [k * C * s, k * .5 * s, -k * C * s, k * .5 * s, ox + k * (CX + wx - C * 75), oy + k * (wy - 162.5 - T)];
+    let m = iso.map((v, i) => mix(v, [flatS, 0, 0, flatS, flatX, flatY][i], turn));
+    let scale = mix(k * s, flatS, turn), liftOn = 0, at = -1, rect = null;
+    if (!still_() && p >= .3) {
+      at = Math.min(4, Math.floor((p - .3) / .14));
+      const q = (p - .3) / .14 - at, from = camera(at > 0 ? STOPS[at - 1].cam : null), to = camera(at < 4 ? STOPS[at].cam : null), go = ease(clamp(q / .5));
+      const cam = from.map((v, i) => mix(v, to[i], go));
+      m = [cam[0], 0, 0, cam[0], cam[1], cam[2]]; scale = cam[0];
+      if (at < 4) { rect = STOPS[at].lift; liftOn = ease(clamp((q - .32) / .22)) * (1 - clamp((q - .9) / .1)); }
+    }
+    win.style.transform = `matrix(${m.map(v => +v.toFixed(5)).join(',')})`;
+    win.style.setProperty('--inv', (1 / Math.max(.05, scale)).toFixed(3));
+    win.style.opacity = (still_() ? 1 : clamp((age - .5) / .25)) * faded(4);
+    win.style.setProperty('--hot', clamp(pull[4]).toFixed(3));
+    dim.style.opacity = (liftOn * .56).toFixed(3);
+    lift.style.opacity = liftOn > .005 ? 1 : 0;
+    lift.style.setProperty('--up', liftOn.toFixed(3));
+    view.style.setProperty('--fade', turn.toFixed(3));
+    if (rect) {
+      const [x, y, w, h] = rect;
+      lift.style.left = x + 'px'; lift.style.top = y + 'px'; lift.style.width = w + 'px'; lift.style.height = h + 'px';
+      lift.style.backgroundPosition = `${-x}px ${-y}px`;
+      lift.style.transform = `translateY(${(-10 * liftOn / Math.max(.05, scale)).toFixed(1)}px) scale(${1 + .025 * liftOn})`;
+    }
+    /* the blue frame: floats above, then locks onto the timeline selection */
+    const lock = 1 - open, fade = 1 - span(p, .31, .37), drop = still_() ? 0 : Math.pow(1 - clamp((age - .65) / .7), 3) * -150;
+    const fx0 = mix(100, 342, lock), fy0 = mix(46, 61, lock), fx1 = mix(300, 396, lock), fy1 = mix(204, 98, lock);
+    const rest = mix(528 - 4 * T, 118, open) + drop, fx = out(5)[0], fy = rest + out(5)[1];
+    const key = [p.toFixed(4), age < 2 ? age.toFixed(3) : 9, pull.map(v => v.toFixed(3))].join();
+    if (key !== shownRing) {
+      shownRing = key;
+      ring.textContent = '';
+      ring.style.opacity = (still_() ? 1 : clamp((age - .65) / .25)) * fade * faded(5);
+      if (fade > 0) {
+        const lay = lock * (1 - turn);
+        const map = (x, y, z) => {
+          const [ix, iy] = P(x, y, z + T * lock);
+          const a = [ox + k * (ix + fx), oy + k * (iy + fy)];
+          if (turn <= 0) return a;
+          const X = x / K_IMG, Y = y / K_IMG, b = [m[0] * X + m[2] * Y + m[4], m[1] * X + m[3] * Y + m[5] - z * k * (1 - turn)];
+          return [mix(a[0], b[0], clamp(turn * 4)), mix(a[1], b[1], clamp(turn * 4))];
+        };
+        const th = mix(12, 4, lock), h = mix(14, 6, lock) * (1 - turn);
+        const outer = outline(fx0, fy0, fx1, fy1, mix(30, 4, lock)), inner = outline(fx0 + th, fy0 + th, fx1 - th, fy1 - th, mix(20, 2, lock));
+        let walls = '';
+        for (let i = 0; i < outer.length; i++) {
+          const j = (i + 1) % outer.length, a = outer[i], b = outer[j];
+          if ((b[1] - a[1]) - (b[0] - a[0]) > 1e-6) walls += `M${str([map(a[0], a[1], h)])}L${str([map(b[0], b[1], h)])}L${str([map(b[0], b[1], 0)])}L${str([map(a[0], a[1], 0)])}Z`;
+          const c = inner[i], d = inner[j];
+          if ((d[1] - c[1]) - (d[0] - c[0]) < -1e-6) walls += `M${str([map(c[0], c[1], h)])}L${str([map(d[0], d[1], h)])}L${str([map(d[0], d[1], 0)])}L${str([map(c[0], c[1], 0)])}Z`;
+        }
+        if (pull[5] > .01) el('path', {d:`M${str(outer.map(q => map(q[0], q[1], 0)))}Z`, fill:'none', stroke:'var(--soft)', 'stroke-width':16 * k, opacity:(.3 * clamp(pull[5])).toFixed(3)}, ring);
+        el('path', {d:walls, fill:'var(--soft-side)', stroke:'var(--edge)', 'stroke-width':.7}, ring);
+        el('path', {d:`M${str(outer.map(q => map(q[0], q[1], h)))}ZM${str(inner.map(q => map(q[0], q[1], h)))}Z`, fill:'var(--soft)', 'fill-rule':'evenodd', ...line}, ring);
+        /* logo bars inside the frame, sinking away as it lands */
+        const bars = [34, 60, 84, 25], color = ['var(--bar)', 'var(--error)', 'var(--error)', 'var(--bar)'];
+        if (open > .05) bars.forEach((tall, n) => {
+          const bx = 128 + n * 40, t = (x, y) => map(x, y, tall * open), u = (x, y) => map(x, y, 0), st = {stroke:'var(--edge)', 'stroke-width':.8, fill:color[n], opacity:clamp(open * 1.4)};
+          el('polygon', {points:str([t(bx, 137), t(bx + 24, 137), u(bx + 24, 137), u(bx, 137)]), ...st}, ring);
+          el('polygon', {points:str([t(bx + 24, 113), t(bx + 24, 137), u(bx + 24, 137), u(bx + 24, 113)]), ...st}, ring);
+          el('polygon', {points:str([t(bx, 113), t(bx + 24, 113), t(bx + 24, 137), t(bx, 137)]), ...st}, ring);
+        });
+        const mid = (fy0 + fy1) / 2, grip = mix(28, 16, lock), gw = mix(13, 6, lock);
+        for (const x of [fx0 - gw / 2 + th / 2, fx1 - gw / 2 - th / 2]) {
+          const t = (a, b) => map(a, b, h + 5 * (1 - turn)), u = (a, b) => map(a, b, h), st = {stroke:'var(--edge)', 'stroke-width':.8};
+          el('polygon', {points:str([t(x, mid + grip), t(x + gw, mid + grip), u(x + gw, mid + grip), u(x, mid + grip)]), fill:'var(--soft-side)', ...st}, ring);
+          el('polygon', {points:str([t(x + gw, mid - grip), t(x + gw, mid + grip), u(x + gw, mid + grip), u(x + gw, mid - grip)]), fill:'var(--soft-side)', ...st}, ring);
+          el('polygon', {points:str([t(x, mid - grip), t(x + gw, mid - grip), t(x + gw, mid + grip), t(x, mid + grip)]), fill:'var(--soft)', ...st}, ring);
+        }
+      }
+    }
+    /* labels */
+    const seen = clamp(open * 3 - 2);
+    zones = [];
+    tags.forEach((t, i) => {
+      const [x, y] = i < 5 ? P(0, PH, T) : P(100, 204, 0), [ax, ay] = i < 5 ? drawn[i] : [fx, fy], [hx, hy] = i < 5 ? ys[i] : [0, rest];
+      const spot = (cx, cy) => [Math.max(ox + k * (x + cx) - (narrow ? 6 : 14), t.wide + 6), oy + k * (y + cy)];
+      const [sx, sy] = spot(ax, ay), [bx, by] = spot(hx, hy);
+      t.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-100%,-50%)`;
+      t.style.opacity = seen * (still_() ? 1 : clamp((age - .5 - .08 * i) / .3)) * (1 - .45 * most * (1 - clamp(pull[i])));
+      t.style.visibility = seen > 0 ? '' : 'hidden';
+      /* the outline of the layer as a box seen from above, up to the tallest bar for the frame */
+      const [x0, y0, x1, y1, z] = i < 5 ? [0, 0, PW, PH, T] : [100, 46, 300, 204, 84];
+      const shape = [P(x0, y0, z), P(x1, y0, z), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0), P(x0, y1, z)].map(q => [ox + k * (q[0] + hx), oy + k * (q[1] + hy)]);
+      zones.push({shape, label:[bx - t.wide, by - 15, bx + 16, by + 15]});
+    });
+    /* words */
+    const words = still_() ? 0 : span(p, .17, .24);
+    const away = clamp(most * 1.8);
+    intro.style.opacity = (1 - words) * (1 - away); intro.style.visibility = words < 1 && away < 1 ? 'visible' : 'hidden';
+    intro.style.transform = `translate(${-18 * away}px,${-24 * words}px)`;
+    const tour = still_() ? 0 : span(p, .25, .3);
+    notes.style.opacity = tour; notes.style.visibility = tour > 0 ? 'visible' : 'hidden';
+    cue.style.opacity = p < .02 ? 1 : 0;
+    const which = p < .25 ? -1 : Math.max(0, at);
+    if (which !== stop) {
+      stop = which;
+      $$('#notes p').forEach((n, i) => n.classList.toggle('on', i === stop));
+      $$('#dots i').forEach((n, i) => n.classList.toggle('on', i === Math.min(3, stop)));
+    }
+  }
+
+  function measure() {
+    const room = show.offsetHeight - $('#stills').offsetHeight - stage.offsetHeight, top = show.getBoundingClientRect().top;
+    target = still_() || room <= 0 ? 0 : clamp((61 - top) / room);
+  }
+  /* Only while the parts are apart can one be picked. */
+  const apart = () => still_() || (now < .02 && target < .02);
+  function pick(i) {
+    clearTimeout(leaving); leaving = 0;
+    if (i >= 0 && !apart()) i = -1;
+    if (i === hover) return;
+    hover = i;
+    $$('#parts article').forEach((n, j) => n.classList.toggle('on', j === i));
+    tags.forEach((t, j) => { t.classList.toggle('on', j === i); t.setAttribute('aria-expanded', String(j === i)); });
+    stage.classList.toggle('picked', i >= 0);
+    wake();
+  }
+  const drop_ = wait => { if (hover >= 0 && !leaving) leaving = setTimeout(() => pick(-1), wait); };
+  function tick() {
+    raf = 0;
+    now += (target - now) * .2; if (Math.abs(target - now) < .0006) now = target;
+    if (hover >= 0 && !apart()) pick(-1);
+    let moving = false;
+    pull.forEach((v, i) => {
+      const goal = hover === i ? 1 : 0;
+      if (still_()) { pull[i] = goal; return; }
+      speed[i] = speed[i] * .68 + (goal - v) * .15; pull[i] = v + speed[i];
+      if (Math.abs(speed[i]) < .002 && Math.abs(goal - pull[i]) < .004) { pull[i] = goal; speed[i] = 0; } else moving = true;
+    });
+    paint();
+    if (now !== target || moving || (born && performance.now() - born < 2000)) wake();
+  }
+  const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+  function layout() {
+    const off = still_();
+    show.classList.toggle('static', off);
+    show.style.height = off ? '' : `calc(${stage.offsetHeight}px * 4.6)`;
+    measure(); now = target; size();
+  }
+  /* For people who prefer less motion, the four tour places are laid out as pictures. */
+  const stills = $('#stills');
+  STOPS.forEach((st, i) => {
+    const [x, y, w, h] = st.cam, f = document.createElement('figure'), pic = document.createElement('i'), cap = document.createElement('figcaption');
+    pic.setAttribute('role', 'img'); pic.setAttribute('aria-label', 'Part of the PulseReader window');
+    pic.style.aspectRatio = `${w} / ${h}`; pic.style.backgroundSize = `${1440 / w * 100}% auto`;
+    pic.style.backgroundPosition = `${x / (1440 - w) * 100}% ${y / (900 - h) * 100}%`;
+    cap.innerHTML = $$('#notes p')[i].innerHTML.replace('<strong>', '<strong style="display:block">');
+    f.append(pic, cap); stills.append(f);
+  });
+
+  const inside = ([x, y], shape) => shape.reduce((odd, a, i) => {
+    const b = shape[(i + 1) % shape.length];
+    return (a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) ? !odd : odd;
+  }, false);
+  /* Resting outlines decide, top layer first, so a layer never slides away from the pointer and back. */
+  function layerAt(e) {
+    const r = view.getBoundingClientRect(), pt = [e.clientX - r.left, e.clientY - r.top];
+    for (let i = 5; i >= 0; i--) { const l = zones[i] && zones[i].label; if (l && pt[0] >= l[0] && pt[0] <= l[2] && pt[1] >= l[1] && pt[1] <= l[3]) return i; }
+    for (let i = 5; i >= 0; i--) if (zones[i] && inside(pt, zones[i].shape)) return i;
+    if (hover >= 0) {
+      const reach = narrow ? 62 : 104, moved = zones[hover].shape.map(([x, y]) => [x - reach * k, y + .2 * reach * k]);
+      if (inside(pt, moved) || e.target === tags[hover]) return hover;
+    }
+    return -1;
+  }
+  view.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || !apart()) return;
+    const i = layerAt(e);
+    view.style.cursor = i >= 0 ? 'pointer' : '';
+    if (i >= 0) pick(i); else drop_(450);
+  });
+  view.addEventListener('click', e => {
+    if (!apart()) return;
+    const i = e.target.closest('.tag') ? tags.indexOf(e.target.closest('.tag')) : layerAt(e);
+    pick(e.pointerType === 'touch' && i === hover ? -1 : i);
+  });
+  tags.forEach((t, i) => t.addEventListener('focus', () => { if (t.matches(':focus-visible')) pick(i); }));
+  view.addEventListener('focusout', e => { if (!stage.contains(e.relatedTarget)) drop_(150); });
+  stage.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') drop_(250); });
+  $('#parts').addEventListener('pointerenter', () => { clearTimeout(leaving); leaving = 0; });
+  addEventListener('keydown', e => { if (e.key === 'Escape') pick(-1); });
+  addEventListener('scroll', () => { measure(); wake(); }, {passive:true});
+  let wide = 0;
+  new ResizeObserver(() => { if (stage.offsetWidth !== wide || !still_()) { wide = stage.offsetWidth; layout(); } }).observe(stage);
+  still.addEventListener?.('change', layout);
+  born = performance.now();
+  layout(); wake();
+  setTimeout(() => $('#hero-hl').classList.add('on'), still_() ? 0 : 900);
+  setTimeout(() => $('#hero-free').classList.add('on'), still_() ? 0 : 1500);
+})();
+
+/* ---------- section motion ---------- */
+const seenOnce = (node, run, part = .35) => {
+  if (!node) return;
+  if (!('IntersectionObserver' in window)) return run();
+  const o = new IntersectionObserver(e => { if (e[0].isIntersecting) { o.disconnect(); run(); } }, {threshold:part});
+  o.observe(node);
+};
+$$('h2 .hl').forEach(n => seenOnce(n, () => setTimeout(() => n.classList.add('on'), 150), 1));
+$$('.site .logo rect:not([fill="none"])').forEach((r, i) => r.style.setProperty('--d', i * 90 + 'ms'));
+
+/* The viewer's bars grow when it first comes into view. */
+seenOnce($('#lanes'), () => {
+  if (still.matches) return;
+  const begun = performance.now();
+  const read = t => { sweep = Math.min(1, (t - begun) / 1100); drawBars(); if (sweep < 1) requestAnimationFrame(read); };
+  sweep = 0; requestAnimationFrame(read);
+});
+
+/* The light and dark line sweeps once, until you take hold of it. */
+seenOnce($('#compare'), () => {
+  if (still.matches) return;
+  const input = $('#cut'), box = $('#compare'), stops = [52, 14, 86, 52];
+  let begun = 0, live = true;
+  const stop = () => { live = false; };
+  input.addEventListener('pointerdown', stop, {once:true}); input.addEventListener('keydown', stop, {once:true});
+  const step = t => {
+    if (!live) return;
+    begun ||= t;
+    const at = Math.min(2.999, (t - begun) / 850), i = at | 0, f = at - i, e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+    const v = stops[i] + (stops[i + 1] - stops[i]) * e;
+    input.value = v; box.style.setProperty('--cut', v + '%');
+    if (t - begun < 2550) requestAnimationFrame(step); else { input.value = 52; box.style.setProperty('--cut', '52%'); }
+  };
+  setTimeout(() => requestAnimationFrame(step), 350);
+}, .4);
+
+/* Formats: the fields light up one after another. */
+const flourish = () => {
+  if (still.matches) return;
+  for (const box of [$('#parsed'), $('#parsed-fields')]) {
+    box.classList.remove('anim'); void box.offsetWidth; box.classList.add('anim');
+    [...box.querySelectorAll(box.id === 'parsed' ? 'b' : 'tr')].forEach((n, i) => n.style.setProperty('--i', i));
+  }
+};
+$('#chips').addEventListener('click', e => { if (e.target.closest('button')) flourish(); });
+seenOnce($('#parsed'), flourish);
+
+/* Run it: the two commands type themselves. */
+$$('.cmd code').forEach(c => { c.dataset.cmd = c.textContent; });
+seenOnce($('#run'), () => {
+  if (still.matches) return;
+  const codes = $$('.cmd code');
+  codes.forEach(c => { c.style.minHeight = c.offsetHeight + 'px'; c.textContent = ''; });
+  let n = 0;
+  const next = () => {
+    const c = codes[n]; if (!c) return;
+    let i = 0; c.classList.add('typing');
+    const key = setInterval(() => {
+      c.textContent = c.dataset.cmd.slice(0, ++i);
+      if (i >= c.dataset.cmd.length) { clearInterval(key); c.classList.remove('typing'); n++; setTimeout(next, 250); }
+    }, 32);
+  };
+  next();
+}, .25);
+
+
+/* ---------- lines from three places arriving on one timeline ---------- */
+(() => {
+  const svg = $('#wire-svg'); if (!svg) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.append(n); return n; };
+  const FROM = [['deploy.log', 'This computer', false], ['access.log', 'prod-web-02', true], ['postgresql.log', 'db-01', true]];
+  const SPEED = 46, BAR = 6, H = 222, ROW = y => 37 + y * 74;
+  let W = 0, lanes = [], pipes = [], layer, frame, laneEnd = 0, cardX = 0, bars = [[], [], []], packets = [], due = [.2, .5, .8], burst = 3.5, clock = 0, last = 0, seen = false, raf = 0, hot = -99;
+  const add = (lane, born, bad) => {
+    const h = bad ? 34 + Math.random() * 18 : lane ? 9 + Math.random() * 24 : 6 + Math.random() * 10;
+    const n = el('rect', {x:(born * SPEED).toFixed(1), y:ROW(lane) + 27 - h, width:BAR, height:h, rx:1.5, fill:bad ? 'var(--error)' : 'var(--bar)'}, lanes[lane]);
+    bars[lane].push({n, born});
+  };
+  function build() {
+    W = Math.round(svg.parentNode.clientWidth - 28);
+    if (W < 60) return;
+    const small = W < 560;
+    laneEnd = Math.round(W * (small ? .6 : .66)); cardX = W - (small ? 104 : 178);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+    const clip = el('clipPath', {id:'wire-clip'}, el('defs', {}, svg));
+    el('rect', {x:0, y:0, width:laneEnd, height:H, rx:10}, clip);
+    el('rect', {x:0, y:0, width:laneEnd, height:H, rx:10, fill:'var(--chrome)'}, svg);
+    layer = el('g', {'clip-path':'url(#wire-clip)'}, svg);
+    lanes = [0, 1, 2].map(i => { if (i) el('path', {d:`M0 ${ROW(i) - 37}H${laneEnd}`, stroke:'var(--line)'}, layer); return el('g', {}, layer); });
+    frame = el('g', {}, layer);
+    el('rect', {x:0, y:5, width:72, height:H - 10, rx:7, fill:'none', stroke:'var(--soft)', 'stroke-width':2.5}, frame);
+    for (const x of [-3, 69]) el('rect', {x, y:H / 2 - 13, width:6, height:26, rx:3, fill:'var(--soft)'}, frame);
+    pipes = FROM.map(([file, host, ssh], i) => {
+      const y = ROW(i);
+      el('path', {d:`M${cardX} ${y}H${laneEnd}`, stroke:'var(--edge)', 'stroke-width':1.2, 'stroke-dasharray':'3 6', class:'guide'}, svg);
+      if (ssh) { const mid = (cardX + laneEnd) / 2; el('rect', {x:mid - 17, y:y - 10, width:34, height:20, rx:10, fill:'var(--card)', stroke:'var(--edge)'}, svg); el('text', {x:mid, y:y + 3.5, 'text-anchor':'middle', 'font-size':10, fill:'var(--ink)'}, svg).textContent = 'SSH'; }
+      el('rect', {x:cardX, y:y - 26, width:W - cardX - 1, height:52, rx:9, fill:'var(--face)', stroke:'var(--edge)'}, svg);
+      el('text', {x:cardX + (small ? 8 : 14), y:y - 3, 'font-size':small ? 10.5 : 13, 'font-weight':600, fill:'var(--ink)'}, svg).textContent = file;
+      el('text', {x:cardX + (small ? 8 : 14), y:y + 15, 'font-size':small ? 10 : 11.5, fill:'var(--muted)'}, svg).textContent = host;
+      return y;
+    });
+    bars = [[], [], []]; packets = []; clock = 40; due = [40.2, 40.5, 40.8]; burst = 43.5; hot = 40 - Math.min(4, (laneEnd * .45) / SPEED);
+    for (let lane = 0; lane < 3; lane++) for (let t = clock - laneEnd / SPEED; t < clock; t += .34 + Math.random() * (lane ? .25 : .8)) add(lane, t, lane && Math.abs(t - hot) < .5);
+    place();
+  }
+  function place() {
+    lanes.forEach(g => g.setAttribute('transform', `translate(${(laneEnd - BAR - clock * SPEED).toFixed(1)} 0)`));
+    frame.setAttribute('transform', `translate(${(laneEnd - BAR - (clock - hot) * SPEED - 36).toFixed(1)} 0)`);
+  }
+  const send = (lane, bad) => packets.push({lane, bad, t:0, n:el('rect', {width:14, height:9, rx:2.5, y:pipes[lane] - 4.5, fill:bad ? 'var(--error)' : 'var(--accent)'}, svg)});
+  function step(t) {
+    raf = 0;
+    const dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; clock += dt;
+    for (let lane = 0; lane < 3; lane++) if (clock >= due[lane]) { send(lane, false); due[lane] = clock + .45 + Math.random() * (lane ? .5 : 1.4); }
+    if (clock >= burst) { [[2, 0], [2, 120], [2, 260], [1, 380], [1, 520], [2, 600]].forEach(([lane, ms]) => setTimeout(() => { if (seen) send(lane, true); }, ms)); setTimeout(() => { hot = clock + .55; }, 250); burst = clock + 8; }
+    packets = packets.filter(p => {
+      p.t += dt / .9;
+      p.n.setAttribute('x', (cardX - 14 - (cardX - 14 - laneEnd) * Math.min(1, p.t)).toFixed(1));
+      if (p.t < 1) return true;
+      p.n.remove(); add(p.lane, clock, p.bad); return false;
+    });
+    bars.forEach(row => { while (row.length && clock - row[0].born > laneEnd / SPEED + .5) row.shift().n.remove(); });
+    place();
+    const age = clock - hot, at = laneEnd - BAR - age * SPEED - 36;   // fade in, and out before it leaves or jumps
+    frame.setAttribute('opacity', Math.max(0, Math.min(1, (age + .55) / .35, (at + 6) / 36, (7.45 - age) / .4)).toFixed(2));
+    if (seen) raf = requestAnimationFrame(step);
+  }
+  const run = () => { if (seen && !raf && !still.matches) { last = 0; raf = requestAnimationFrame(step); } };
+  new ResizeObserver(() => { if (Math.round(svg.parentNode.clientWidth - 28) !== W) build(); }).observe(svg.parentNode);
+  build();
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(svg);
+})();
+/* ---------- follow one request: a short demonstration you can take over ---------- */
+(() => {
+  const demo = $('#demo'); if (!demo) return;
+  const list = $('#demo-list'), side = $('#demo-side'), query = $('#demo-q'), field = $('#demo-field'), count = $('#demo-n');
+  const clear = $('#demo-clear'), pointer = $('#demo-cursor'), play = $('#demo-play'), ID = 'req-8f2c';
+  const rows = [...STORY, [9, 'db', 4, 'sorry, too many clients already', {thread:3312}]].sort((a, b) => a[0] - b[0]);
+  const target = rows.findIndex(r => r[3] === 'checkout failed' && r[4].request_id === ID);
+  let selected = -1, filter = null, wanted = true, seen = false, run = 0, timers = [];
+
+  list.innerHTML = rows.map(([s, log, level, msg], i) =>
+    `<div class="drow"><div><button type="button" data-i="${i}" aria-pressed="false"><span class="tm">${hms(at(14, 32, s))}</span><span><span class="badge l${level}">${LEVELS[level]}</span></span><span class="lg">${logOf(log).name}</span><span class="m"></span></button></div></div>`).join('');
+
+  // only rewrite what changed: a click in progress must not lose the thing it started on
+  const put = (node, html) => { if (node.painted !== html) { node.painted = html; node.innerHTML = html; } };
+
+  function paint() {
+    const kept = rows.filter(r => !filter || String(r[4][filter.f]) === filter.v);
+    $$('#demo-list .drow').forEach((row, i) => {
+      const [, , , msg, extra] = rows[i];
+      row.classList.toggle('gone', !kept.includes(rows[i]));
+      row.querySelector('button').setAttribute('aria-pressed', String(i === selected));
+      put(row.querySelector('.m'), esc(msg) + '<em>' + Object.entries(extra).map(([k, v]) => {
+        const text = esc(`${k}=${v}`);
+        return filter && filter.f === k && filter.v === String(v) ? `<mark>${text}</mark>` : text;
+      }).join(' ') + '</em>');
+    });
+    const logs = new Set(kept.map(r => r[1])).size;
+    count.textContent = filter ? `${kept.length} ${kept.length === 1 ? 'line' : 'lines'} from ${logs} ${logs === 1 ? 'log' : 'logs'}` : `${kept.length} lines`;
+    clear.hidden = !filter;
+    field.classList.toggle('live', !!filter);
+    if (!query.classList.contains('typing')) {
+      query.textContent = filter ? `${filter.f}=${filter.v}` : 'Search, or filter with field=value';
+      query.classList.toggle('unset', !filter);
+    }
+    paintSide();
+  }
+  function paintSide() {
+    if (selected < 0) { put(side, '<p class="demo-hint">Pick a line to see its fields.</p>'); return; }
+    const [s, log, level, msg, extra] = rows[selected];
+    put(side, `<h3>${esc(msg)}</h3><p class="when">${logOf(log).name} at ${hms(at(14, 32, s))}</p><table><tbody>` +
+      Object.entries(extra).sort((a, b) => (b[0] === 'request_id') - (a[0] === 'request_id')).map(([k, v]) => {
+        const on = filter && filter.f === k && filter.v === String(v);
+        return `<tr class="${k === 'request_id' ? 'key' : ''}"><td>${esc(k)}</td><td>${esc(v)}</td><td><button type="button" class="link" data-f="${esc(k)}" data-v="${esc(v)}">${on ? 'Remove' : 'Filter'}</button></td></tr>`;
+      }).join('') + '</tbody></table>');
+  }
+
+  /* what a person, or the pointer, can do */
+  const select = i => { selected = i; paint(); };
+  const apply = (f, v) => { filter = f ? {f, v} : null; paint(); list.scrollTop = 0; };
+  list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) select(Number(b.dataset.i)); });
+  side.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const f = b.dataset.f, held = document.activeElement === b;
+    apply(b.textContent === 'Remove' ? null : f, b.dataset.v);
+    if (held) side.querySelector(`[data-f="${f}"]`)?.focus({preventScroll:true});
+  });
+  clear.addEventListener('click', () => apply(null));
+
+  /* the demonstration */
+  const later = (ms, fn) => { const mine = run; timers.push(setTimeout(() => { if (mine === run) fn(); }, ms)); };
+  function halt() {
+    run++; timers.forEach(clearTimeout); timers = [];
+    query.classList.remove('typing'); pointer.classList.remove('on');
+  }
+  const moveTo = (node, dx = .5) => {
+    if (!node) return;
+    const a = node.getBoundingClientRect(), b = demo.getBoundingClientRect();
+    pointer.classList.add('on');
+    pointer.style.transform = `translate(${(a.left - b.left + a.width * dx).toFixed(0)}px,${(a.top - b.top + a.height * .55).toFixed(0)}px)`;
+  };
+  const tap = () => { pointer.classList.remove('tap'); void pointer.offsetWidth; pointer.classList.add('tap'); };
+  function type(text, done) {
+    let n = 0; query.classList.remove('unset'); query.classList.add('typing'); field.classList.add('live');
+    const next = () => { query.textContent = text.slice(0, ++n); if (n < text.length) later(34, next); else later(220, () => { query.classList.remove('typing'); done(); }); };
+    next();
+  }
+  // where the list is too short to show the line, bring it up first
+  const reveal = node => {
+    const hidden = node.getBoundingClientRect().bottom + 8 - list.getBoundingClientRect().bottom;
+    if (hidden > 0) list.scrollBy({top:hidden, behavior:'smooth'});
+  };
+  function cycle() {
+    selected = -1; apply(null);
+    moveTo(field, .7);
+    const row = list.querySelector(`[data-i="${target}"]`);
+    later(520, () => reveal(row));
+    later(950, () => moveTo(row, .42));
+    later(1750, () => { tap(); select(target); });
+    later(2800, () => moveTo(side.querySelector('[data-f="request_id"]')));
+    later(3750, () => { tap(); type(`request_id=${ID}`, () => apply('request_id', ID)); });
+    later(4700, () => pointer.classList.remove('on'));
+    later(9100, () => moveTo(clear));
+    later(10000, () => { tap(); apply(null); });
+    later(11000, cycle);
+  }
+  const label = () => { play.textContent = wanted ? 'Pause' : 'Play again'; };
+  const start = () => { halt(); if (wanted && seen && !still.matches) cycle(); };
+  demo.addEventListener('pointerdown', e => { if (wanted && !e.target.closest('#demo-play')) { wanted = false; halt(); paint(); label(); } });
+  demo.addEventListener('keydown', e => { if (wanted && !e.target.closest('#demo-play')) { wanted = false; halt(); paint(); label(); } });
+  play.addEventListener('click', () => { wanted = !wanted; label(); if (wanted) start(); else { halt(); paint(); } });
+  $('#demo-try').addEventListener('click', () => {
+    const line = lines.find(l => l.msg === 'checkout failed' && l.extra.request_id === ID);
+    stopAdvance(); reached = 0; paintSteps(); $('#found').textContent = '';
+    if (S.follow) { S.follow = false; S.pausedAt = lines.length; }
+    Object.assign(S, {query:`request_id=${ID}`, only:false, hidden:new Set(), on:{access:true, api:true, db:true, deploy:true}});
+    $('#q').value = S.query; S.range = {kind:'all'}; S.around = null; S.selected = line ? line.id : null; S.raw = false;
+    render(); glide();
+    $('#app').scrollIntoView({behavior:smooth(), block:'center'});
+  });
+
+  if (still.matches) { play.hidden = true; selected = target; apply('request_id', ID); }
+  else {
+    paint();
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => {
+      const now = e[0].intersectionRatio >= .35;
+      if (now !== seen) { seen = now; if (seen) start(); else { halt(); if (wanted) { selected = -1; apply(null); } } }
+    }, {threshold:[0, .35]}).observe(demo);
+  }
+})();
+
+/* ---------- reading your own logs costs nothing ---------- */
+(() => {
+  const list = $('#bill-rows'); if (!list) return;
+  const total = $('#bill-gb');
+  const READ = [['api.log on prod-web-02', 1.8], ['api.log.1.gz on prod-web-02', 2.1], ['postgresql.log on db-01', .6], ['access.log on prod-web-02', 3.4], ['syslog on db-01', .4], ['deploy.log on this computer', .1]];
+  let gb = 0, next = 0, timer = 0;
+  function add(fresh) {
+    const [name, size] = READ[next++ % READ.length], li = document.createElement('li');
+    li.innerHTML = `<span>${esc(name)}</span><span>${size} GB</span><b>$0</b>`;
+    if (fresh) li.className = 'new';
+    list.append(li); gb += size;
+    while (list.children.length > 5) list.firstElementChild.remove();
+    total.textContent = `${gb.toFixed(1)} GB`;
+  }
+  for (let i = 0; i < 5; i++) add(false);
+  if (!('IntersectionObserver' in window)) return;
+  new IntersectionObserver(e => {
+    clearInterval(timer);
+    if (e[0].isIntersecting && !still.matches) timer = setInterval(() => { if (gb > 900) gb = 0; add(true); }, 1400);
+  }, {threshold:.3}).observe(list);
+})();
+
+/* ---------- footer: the pulse keeps beating, and the app icon beats with it ---------- */
+(() => {
+  const foot = $('#foot'); if (!foot) return;
+  const svg = $('#foot-pulse'), mark = $('#foot-mark'), name = $('#foot-name'), icon = $('#foot-icon');
+  const NS = 'http://www.w3.org/2000/svg', TAIL = 380;
+  const make = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
+  let W = 0, H = 0, points = [], peaks = [], head = 0, then = 0, raf = 0, seen = false, sweeps = [], dot = null, halo = null;
+  let vols = [], readout = null, heart = null, hotX = 0, shown = '';
+
+  /* one beat is drawn like a heart monitor (P, QRS, T); one spike in the row is red */
+  function trace(width, height) {
+    const base = Math.round(height * .72), tall = base - 34;
+    const count = Math.max(2, Math.round(width / (width < 700 ? 150 : 230))), step = width / count;
+    const wide = Math.min(step * .84, 230), hot = Math.min(count - 1, Math.floor(count * .65));
+    const line = [[0, base]], tops = [];
+    let red = [];
+    for (let i = 0; i < count; i++) {
+      const left = i * step + (step - wide) / 2, size = i === hot ? 1 : [.46, .68, .54][i % 3];
+      const to = (f, rise) => line.push([+(left + f * wide).toFixed(1), +(base - rise * tall * size).toFixed(1)]);
+      const swell = (from, till, rise) => { for (let s = 0; s <= 12; s++) to(from + (till - from) * s / 12, rise * Math.sin(Math.PI * s / 12)); };
+      swell(0, .18, .16);
+      const first = line.length;
+      to(.3, 0); to(.35, -.1); to(.42, 1); to(.5, -.3); to(.56, 0);
+      if (i === hot) red = line.slice(first);
+      tops.push({x:left + .42 * wide, size});
+      swell(.66, 1, .24);
+    }
+    line.push([width, base]);
+    return {line, tops, red};
+  }
+
+  function build() {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || (w === W && h === H)) return;
+    W = w; H = h;
+    const {line, tops, red} = trace(W, H), d = list => 'M' + list.map(p => p.join(' ')).join('L');
+    points = line; peaks = tops;
+    const base = Math.round(H * .72), tall = base - 34, hot = Math.min(tops.length - 1, Math.floor(tops.length * .65));
+    hotX = tops[hot].x;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const defs = make('defs', {}, svg);
+    // a gradient that travels with the head: bright at the dot, fading behind it, nothing ahead
+    sweeps = ['accent', 'error'].map(tone => {
+      const g = make('linearGradient', {id:'sweep-' + tone, gradientUnits:'userSpaceOnUse', y1:0, y2:0}, defs);
+      for (const [offset, alpha] of [[0, 0], [.999, 1], [1, 0]]) make('stop', {offset, style:`stop-color:var(--${tone});stop-opacity:${alpha}`}, g);
+      return g;
+    });
+    make('path', {class:'under', d:`${d(line)}L${W} ${H}L0 ${H}Z`}, svg);
+    // monitor paper, fading out at the top and bottom so the pulse stays the only edge
+    const paper = make('pattern', {id:'paper', width:18, height:18, patternUnits:'userSpaceOnUse'}, defs);
+    make('path', {class:'grid', d:'M18 0H0V18'}, paper);
+    const fade = make('linearGradient', {id:'paper-fade', x1:0, y1:0, x2:0, y2:1}, defs);
+    for (const [offset, alpha] of [[0, 0], [.45, 1], [.75, 1], [1, 0]]) make('stop', {offset, 'stop-color':'#fff', 'stop-opacity':alpha}, fade);
+    const mask = make('mask', {id:'paper-mask', maskUnits:'userSpaceOnUse', x:0, y:0, width:W, height:H}, defs);
+    make('rect', {width:W, height:H, fill:'url(#paper-fade)'}, mask);
+    make('rect', {width:W, height:H, fill:'url(#paper)', mask:'url(#paper-mask)'}, svg);
+    // log volume behind the trace: busier around each beat, red where errors pile up
+    vols = [];
+    for (let x = 3, i = 0; x < W - 6; x += 10, i++) {
+      const near = tops.reduce((m, p) => Math.max(m, p.size * Math.exp(-(((x - p.x) / 34) ** 2))), 0);
+      const v = Math.min(1, .16 + .2 * Math.abs(Math.sin(i * 2.3) * Math.cos(i * .7)) + .62 * near);
+      const bad = Math.abs(x - hotX) < 44, h = +(v * tall * .55).toFixed(1);
+      vols.push({x, v, bad, n:make('rect', {class:bad ? 'vol red' : 'vol', x, y:base - h, width:6, height:h, rx:1.5}, svg)});
+    }
+    // time marks, set so that the red spike falls at 14:32 as in the sample
+    const apart = W < 700 ? 3 : 6;
+    for (let k = 1; k < apart; k++) {
+      const x = W * k / apart;
+      make('text', {x, y:H - 6, 'text-anchor':'middle'}, svg).textContent = clock(x);
+    }
+    const left = Math.max(16, (W - 1240) / 2);
+    heart = make('path', {class:'heart', d:`M${left + 7} 19C${left - 3} 12 ${left} 5 ${left + 4} 6Q${left + 6} 6.500 ${left + 7} 9Q${left + 8} 6.500 ${left + 10} 6C${left + 14} 5 ${left + 17} 12 ${left + 7} 19Z`}, svg);
+    readout = make('text', {x:left + 22, y:17}, svg); shown = '';
+    make('text', {class:'alert', x:hotX + 14, y:base - tall + 10}, svg).textContent = 'errors spike';
+    make('path', {class:'quiet', d:d(line)}, svg);
+    make('path', {class:'quiet red', d:d(red)}, svg);
+    make('path', {class:'live', d:d(line), stroke:'url(#sweep-accent)'}, svg);
+    make('path', {class:'live', d:d(red), stroke:'url(#sweep-error)'}, svg);
+    halo = make('circle', {class:'halo', r:11}, svg);
+    dot = make('circle', {class:'dot', r:4}, svg);
+    head = Math.min(head, W);
+    paint();
+  }
+
+  const heightAt = x => {
+    let lo = 0, hi = points.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= x) lo = mid; else hi = mid; }
+    const [x0, y0] = points[lo], [x1, y1] = points[hi];
+    return x1 === x0 ? y0 : y0 + (y1 - y0) * (Math.min(Math.max(x, x0), x1) - x0) / (x1 - x0);
+  };
+  const clock = x => { const m = Math.floor(872 + (x - hotX) / W * 30); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  // what the monitor says at a point along the trace
+  function read(x) {
+    const bar = vols[Math.max(0, Math.min(vols.length - 1, Math.round((x - 6) / 10)))];
+    if (!bar) return;
+    const text = `${clock(x)} · ${Math.round(8 + bar.v * 60)} lines/s · ${bar.bad ? Math.round(bar.v * 40) : 0} errors/s`;
+    if (text !== shown) { shown = text; readout.textContent = text; readout.classList.toggle('alert', bar.bad); }
+  }
+  function paint() {
+    if (!dot) return;
+    const idle = still.matches;
+    read(idle ? hotX : Math.min(head, W));
+    for (const b of vols) b.n.classList.toggle('seen', !idle && b.x <= head && b.x > head - TAIL);
+    for (const g of sweeps) { g.setAttribute('x1', head - TAIL); g.setAttribute('x2', head); }
+    for (const c of [halo, dot]) {
+      c.style.display = head <= W ? '' : 'none';
+      c.setAttribute('cx', head); c.setAttribute('cy', heightAt(head));
+    }
+  }
+  function beat(strength) {
+    if (still.matches) return;
+    heart?.animate([{transform:'scale(1)'}, {transform:`scale(${1 + .45 * strength})`, offset:.25}, {transform:'scale(1)'}], {duration:420, easing:'ease-out'});
+    for (const bar of $$('#foot-icon .bar')) {
+      bar.animate([{transform:'scaleY(1)'}, {transform:`scaleY(${1 + bar.dataset.k * strength})`, offset:.3}, {transform:'scaleY(1)'}],
+        {duration:520, easing:'cubic-bezier(.3,0,.3,1)'});
+    }
+  }
+  function frame(now) {
+    const before = head;
+    head += Math.max(200, W / 4.4) * Math.min(.05, Math.max(0, now - then) / 1000);
+    then = now;
+    for (const p of peaks) if (before < p.x && head >= p.x) beat(p.size);
+    if (head > W + TAIL * .6) head = 0;
+    paint();
+    raf = requestAnimationFrame(frame);
+  }
+  function run() {
+    cancelAnimationFrame(raf);
+    svg.classList.toggle('still', still.matches);
+    if (still.matches || !seen) return;
+    then = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* the name and icon fill the width exactly, whatever the screen */
+  function fit() {
+    name.style.fontSize = '100px';
+    const wide = name.getBoundingClientRect().width;
+    name.style.fontSize = '';
+    if (wide) mark.style.fontSize = (mark.clientWidth / (wide / 100 + 1.02 + .18)).toFixed(2) + 'px';
+  }
+
+  build(); fit();
+  if ('ResizeObserver' in window) new ResizeObserver(() => { build(); fit(); }).observe(svg);
+  document.fonts?.ready.then(fit);
+  document.fonts?.addEventListener?.('loadingdone', fit);
+  still.addEventListener('change', run);
+  icon.addEventListener('pointerenter', () => beat(1));
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(foot);
+  else { seen = true; run(); }
+  svg.classList.toggle('still', still.matches);
+})();
+
+window.claude?.hot?.snapshot?.(() => ({q:S.query, line:$('#sample').value}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

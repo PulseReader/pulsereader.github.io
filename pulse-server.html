@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pulse-server</title>
+<meta name="description" content="A small SSH server that lets people read log files and do nothing else.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23C6E2CC'/%3E%3Crect x='66' y='292' width='56' height='110' rx='12' fill='%234A5F54'/%3E%3Crect x='390' y='320' width='56' height='82' rx='12' fill='%234A5F54'/%3E%3Crect x='194' y='206' width='56' height='196' rx='12' fill='%23A8201A'/%3E%3Crect x='262' y='130' width='56' height='272' rx='12' fill='%23A8201A'/%3E%3Crect x='150' y='76' width='212' height='372' rx='36' fill='none' stroke='%231D4DB8' stroke-width='28'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<style>
+/* PulseReader's own theme tokens (design/src/theme.rs). Layout: one wide column, the working window is the hero. */
+/* The page is a few steps lighter than the app, so the app's own window (class "skin", exact theme.rs values) stands apart from it. */
+:root{--ground:#FBFEFC;--card:#FFFFFF;--band:#F2FAF4;--chrome:#EAF6ED;--brand:#E5F4EA;--ink:#1C3428;--muted:#557060;--line:#D3E8DA;--accent:#3A6BE0;--tint:#E6EDFD;--on-accent:#FFFFFF;--error:#C2362D;--warn:#855600;--fatal:#7A4BB4;--hit:#FFE99C;--hit-ink:#1C3428;--veil:rgba(233,245,236,.6);--f-time:#D0ECD6;--f-level:#FFE4C2;--f-message:#D9E4FD;--f-other:#EDF2EE;
+--edge:#325846;--face:#FFFFFF;--side:#DDF1E2;--side2:#C8E7D0;--soft:#7C9FF2;--soft-side:#5B82DE;--bar:#93AE9F;--bar-side:#7A9787;--live:#2E9E55;
+--ui:"Spline Sans","Helvetica Neue",system-ui,sans-serif;--mono:"Spline Sans Mono",Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#17261E;--card:#1F3228;--band:#1D2F25;--chrome:#22372B;--brand:#223629;--ink:#ECF6EF;--muted:#B3C9BC;--line:#375446;--accent:#B6CAFF;--tint:#2F426D;--on-accent:#132019;--error:#FFAEA3;--warn:#F5D07E;--fatal:#D6BDFB;--hit:#F3D07A;--hit-ink:#132019;--veil:rgba(29,47,37,.62);--f-time:#2F5C3D;--f-level:#6E4B1B;--f-message:#32498A;--f-other:#2F4137;
+--edge:#BFD8C9;--face:#2A4134;--side:#1F3328;--side2:#18291F;--soft:#9DB5FF;--soft-side:#6F89D6;--bar:#86A596;--bar-side:#678576;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#17261E;--card:#1F3228;--band:#1D2F25;--chrome:#22372B;--brand:#223629;--ink:#ECF6EF;--muted:#B3C9BC;--line:#375446;--accent:#B6CAFF;--tint:#2F426D;--on-accent:#132019;--error:#FFAEA3;--warn:#F5D07E;--fatal:#D6BDFB;--hit:#F3D07A;--hit-ink:#132019;--veil:rgba(29,47,37,.62);--f-time:#2F5C3D;--f-level:#6E4B1B;--f-message:#32498A;--f-other:#2F4137;
+--edge:#BFD8C9;--face:#2A4134;--side:#1F3328;--side2:#18291F;--soft:#9DB5FF;--soft-side:#6F89D6;--bar:#86A596;--bar-side:#678576;color-scheme:dark}
+.skin{--ground:#FFFFFF;--card:#FFFFFF;--band:#EAF5EC;--chrome:#DCEDE0;--brand:#C6E2CC;--ink:#12241B;--muted:#4A5F54;--line:#A9CBB2;--accent:#1D4DB8;--tint:#D5E0FA;--on-accent:#FFFFFF;--error:#A8201A;--warn:#7A4F00;--fatal:#6B3FA0;--hit:#FFE07A;--hit-ink:#12241B;--veil:rgba(220,237,224,.56);--f-time:#BFE3C6;--f-level:#FFD9A8;--f-message:#C9D8FB;--f-other:#E6EBE8;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .skin{--ground:#101D16;--card:#101D16;--band:#182B20;--chrome:#1A3024;--brand:#24483A;--ink:#E4EFE8;--muted:#A3B8AB;--line:#35584A;--accent:#A3BCFF;--tint:#2A3C66;--on-accent:#101D16;--error:#FF9E91;--warn:#F0C46C;--fatal:#CDB0FA;--hit:#F0C46C;--hit-ink:#101D16;--veil:rgba(26,48,36,.56);--f-time:#2C5A3A;--f-level:#6B4716;--f-message:#2F4682;--f-other:#2A3A32}}
+:root[data-theme="dark"] .skin{--ground:#101D16;--card:#101D16;--band:#182B20;--chrome:#1A3024;--brand:#24483A;--ink:#E4EFE8;--muted:#A3B8AB;--line:#35584A;--accent:#A3BCFF;--tint:#2A3C66;--on-accent:#101D16;--error:#FF9E91;--warn:#F0C46C;--fatal:#CDB0FA;--hit:#F0C46C;--hit-ink:#101D16;--veil:rgba(26,48,36,.56);--f-time:#2C5A3A;--f-level:#6B4716;--f-message:#2F4682;--f-other:#2A3A32}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--ui)}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.018em;font-weight:600}
+h2{font-size:clamp(1.85rem,3.6vw,2.75rem);line-height:1.08}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:3px}
+.wrap{width:min(1240px,100% - 32px);margin-inline:auto}
+.muted{color:var(--muted)}
+.grow{flex:1}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{border:1px solid var(--muted);background:transparent;border-radius:6px;padding:9px 16px;font-weight:600;line-height:1.2}
+.btn:hover{background:var(--band)}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:4px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{border:0;background:none;padding:2px 0;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- motion shared by the sections ---------- */
+.hl{background:linear-gradient(var(--hit),var(--hit)) no-repeat 0 62%/0% 84%;border-radius:.16em;padding:0 .1em;margin:0 -.1em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .7s cubic-bezier(.2,.8,.2,1),color .25s .2s}
+.hl.on{background-size:100% 84%;color:var(--hit-ink)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.site .logo rect:not([fill="none"]){transform-box:fill-box;transform-origin:50% 100%;animation:pulse .7s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0s)}
+.site .logo:hover rect:not([fill="none"]){animation-name:pulse-again}
+@keyframes pulse{from{transform:scaleY(.15)}}
+@keyframes pulse-again{from{transform:scaleY(.15)}}
+.btn,.trail li button,.chips button,.spans label{transition:transform .18s cubic-bezier(.3,1.6,.5,1),background-color .15s,border-color .15s,box-shadow .15s}
+.btn:hover,.trail li button:hover,.chips button:hover{transform:translateY(-2px)}
+.btn:active,.trail li button:active,.chips button:active{transform:translateY(0) scale(.97)}
+.spans label:hover{transform:translateY(-3px)}
+.ping{animation:ping 1.2s ease-out}
+@keyframes ping{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}
+.try-head{padding:clamp(56px,8vw,104px) 0 16px}
+.try-head .intro-line{color:var(--muted);max-width:62ch;margin-top:12px;font-size:1.05rem}
+.parsed.anim b{animation:token .5s both;animation-delay:calc(var(--i)*90ms)}
+@keyframes token{from{background-color:transparent}}
+#parsed-fields.anim tr{animation:rise .45s both;animation-delay:calc(var(--i)*70ms)}
+.wire{margin:0 0 34px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.wire svg{display:block;width:100%;height:auto;font-family:var(--mono)}
+.wire figcaption{color:var(--muted);font-size:14px;margin:8px 4px 0}
+.cmd code.typing::after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:2px;vertical-align:-.2em;background:var(--accent);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hl{background-size:100% 84%;color:var(--hit-ink)}}
+
+/* ways into the other pages */
+.to-server{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:34px;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.to-server:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.to-server>span:first-child{max-width:70ch}
+.run-more a{text-decoration:none}
+
+/* a layer note waiting off to the side must not make a narrow page scroll sideways */
+.stage,.show.static .stage{overflow-x:clip}
+</style>
+</head>
+<body>
+
+<style>
+.site{position:sticky;top:0;z-index:30;background:var(--brand);border-bottom:1px solid var(--line)}
+.site .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.12rem;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.logo svg{width:24px;height:25px;flex:none}
+.site nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.site nav a{color:var(--ink);text-decoration:none;padding:6px 11px;border-radius:5px;font-weight:500;font-size:15px;white-space:nowrap}
+.site nav a:hover{background:var(--chrome)}
+.site nav a.page{border:1px solid var(--line);background:var(--ground);border-radius:999px;padding:5px 13px}
+.site nav a.page:hover{border-color:var(--accent)}
+.site nav a.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.site nav a.go:hover{filter:brightness(1.08)}
+.site nav a.page[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.round{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--ground);border-radius:50%;flex:none}
+.round svg{width:17px;height:17px}
+@media (max-width:1100px){.site nav a:not(.keep){display:none}}
+@media (max-width:760px){.site nav a.mid{display:none}}
+@media (max-width:500px){.site .wrap{gap:8px}.site nav{gap:3px}.site nav a{padding:6px 7px;font-size:14px}.site nav a.page{padding:5px 10px}.logo{font-size:1.02rem;gap:7px}}
+@media (max-width:470px){.site .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:370px){.site .wrap{gap:6px}.site nav a{font-size:13px}.site nav a.page{padding:5px 7px}}
+@media (max-width:369px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+</style>
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html#top"><svg viewBox="48 48 416 428" aria-hidden="true"><rect x="66" y="292" width="56" height="110" rx="12" fill="var(--muted)"/><rect x="390" y="320" width="56" height="82" rx="12" fill="var(--muted)"/><rect x="194" y="206" width="56" height="196" rx="12" fill="var(--error)"/><rect x="262" y="130" width="56" height="272" rx="12" fill="var(--error)"/><rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="var(--accent)" stroke-width="28"/></svg><span>PulseReader</span></a>
+    <nav aria-label="Site">
+      <a href="index.html#try">Try it</a>
+      <a href="index.html#themes">Light and dark</a>
+      <a href="index.html#formats">Formats</a>
+      <a href="index.html#servers">Servers</a>
+      <a class="keep page mid" href="tui.html">Terminal</a>
+      <a class="keep page mid" href="mcp.html">MCP</a>
+      <a class="keep page" href="pulse-server.html" aria-current="page">pulse-server</a>
+      <a class="keep page" href="https://github.com/PulseReader" target="_blank" rel="noopener">GitHub</a>
+      <a class="keep page go" href="install.html">Install</a>
+    </nav>
+    <button class="round" id="theme" type="button" aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="top">
+<style>
+h1{font-size:clamp(2.5rem,4.4vw,4rem);line-height:1.04;letter-spacing:-.034em}
+.sec{padding:clamp(64px,8vw,112px) 0}
+.sec.band{background:var(--band)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 56px;align-items:end;margin-bottom:40px}
+.sec-head p{color:var(--muted);font-size:1.05rem;max-width:58ch}
+.sec-head code,.facts3 code,.ways code{font:.9em var(--mono);color:var(--ink);overflow-wrap:anywhere}
+
+.ps-hero{padding:clamp(40px,6vw,80px) 0 clamp(56px,7vw,96px)}
+.ps-grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:40px 56px;align-items:center}
+.lede{color:var(--muted);font-size:clamp(1.02rem,1.3vw,1.18rem);max-width:46ch;margin-top:20px}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+a.btn{text-decoration:none;color:var(--ink);border-radius:999px;padding:11px 20px}
+a.btn.primary{color:var(--on-accent)}
+.optional{margin-top:22px;font-size:14.5px;color:var(--muted);max-width:46ch}
+
+/* the terminal: the app's dark colours in both themes */
+.term{border-radius:14px;background:#111F17;color:#E4EFE8;border:1px solid #2F4A3C;overflow:hidden;min-width:0}
+.term-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;border-bottom:1px solid #2F4A3C;font:13px var(--mono);color:#9DB5A8}
+.verdict{font:600 13px var(--ui);border-radius:999px;padding:4px 12px;background:#1F3A2B;color:#8FE0A8;white-space:nowrap}
+.verdict.no{background:#45231F;color:#FFAEA3}
+.verdict.pop{animation:pop .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.term pre{margin:0;height:318px;overflow-y:auto;padding:14px 16px 18px;font:13px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-color:#35584A transparent}
+.term .ps1{color:#A3BCFF;font-weight:600}
+.term .err{color:#FFAEA3}
+.term .note{color:#F0C46C}
+.term .dim{color:#9DB5A8}
+.term .hot{color:#FFCFC8}
+.term .in{animation:line .25s ease-out}
+@keyframes line{from{opacity:0;transform:translateY(4px)}}
+.caret{display:inline-block;width:.6em;height:1.05em;margin-left:1px;vertical-align:-.18em;background:#A3BCFF;animation:blink .9s steps(1) infinite}
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tries button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-size:14px;font-weight:500;transition:transform .18s cubic-bezier(.3,1.6,.5,1),border-color .15s,background-color .15s}
+.tries button:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tries button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.why{margin-top:12px;min-height:3.1em;font-weight:500}
+
+/* two doors into one machine */
+.doors{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.8fr) minmax(0,1.35fr);grid-template-rows:auto auto auto;row-gap:14px;align-items:stretch}
+.machine-name{grid-column:3;grid-row:1;font:600 14px var(--mono);background:var(--card);border:1px solid var(--edge);border-bottom:0;border-radius:12px 12px 0 0;padding:12px 18px;margin-bottom:-14px}
+.person,.door{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.person b,.door b{display:block}
+.person span,.door span{display:block;color:var(--muted);font-size:14.5px;line-height:1.45}
+.person.r{grid-column:1;grid-row:2}.person.a{grid-column:1;grid-row:3}
+.door{grid-column:3;display:flex;gap:16px;align-items:center;border-color:var(--edge);border-radius:0}
+.door.r{grid-row:2;border-width:1px;background:var(--band)}
+.door.a{grid-row:3;border-radius:0 0 12px 12px;margin-top:-14px;padding-top:30px}
+.door>div{min-width:0}
+.door .port{flex:none;width:66px;text-align:center;font:600 15px var(--mono);color:var(--ink);border:2px solid var(--edge);border-radius:999px;padding:6px 0;background:var(--card)}
+.door.r .port{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.wire-h{grid-column:2;align-self:center;position:relative;height:3px}
+.wire-h.r{grid-row:2;background:repeating-linear-gradient(90deg,var(--accent) 0 9px,transparent 9px 18px);animation:flow 1s linear infinite}
+.wire-h.a{grid-row:3;margin-top:8px;background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 10px);opacity:.6}
+.wire-h em{position:absolute;left:50%;bottom:9px;translate:-50% 0;font-style:normal;font-size:13px;font-weight:600;white-space:nowrap;color:var(--accent)}
+.wire-h.a em{color:var(--muted)}
+@keyframes flow{to{background-position:-18px 0}}
+
+/* large logs */
+.ask{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.ask button{border:1px solid var(--muted);background:transparent;border-radius:999px;padding:8px 16px;font-weight:600;font-size:14.5px;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background-color .15s}
+.ask button:hover{transform:translateY(-2px)}
+.ask button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.big{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:stretch}
+.panel-s{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;min-width:0}
+.panel-s figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-bottom:12px;font-weight:600}
+.panel-s figcaption span{font:13px var(--mono);color:var(--muted);font-weight:400}
+.blocks{display:grid;grid-template-columns:44px repeat(12,minmax(0,1fr));gap:4px;align-items:center}
+.blocks time{font:11.5px var(--mono);color:var(--muted)}
+.blocks i{display:block;height:24px;border-radius:4px;background:color-mix(in srgb,var(--line) 70%,var(--card));border:1.5px solid transparent;position:relative;transition:background-color .18s,border-color .18s,transform .18s}
+.blocks i::after{content:"";position:absolute;left:3px;right:3px;bottom:2px;height:3px;border-radius:2px;background:transparent}
+.blocks i.w::after{background:var(--warn);opacity:.55}
+.blocks i.e::after{background:var(--error)}
+.blocks i.read{background:var(--tint)}
+.blocks i.match{border-color:var(--error);background:var(--hit)}
+.blocks i.sent{background:var(--accent);border-color:var(--accent);transform:scale(1.06,1.14)}
+.blocks i.sent::after{background:var(--on-accent)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:color-mix(in srgb,var(--line) 70%,var(--card))}
+.key .k-e::before{background:var(--error)}
+.key .k-r::before{background:var(--tint)}
+.key .k-m::before{background:var(--hit);box-shadow:inset 0 0 0 1.5px var(--error)}
+.key .k-s::before{background:var(--accent)}
+.mini{display:flex;flex-direction:column;background:var(--ground);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.mini header{display:flex;justify-content:space-between;gap:10px;background:var(--brand);border-bottom:1px solid var(--line);padding:9px 14px;font-weight:700;font-size:14px}
+.mini header span{font:400 12.5px var(--mono);color:var(--muted)}
+.mini ol{list-style:none;margin:0;padding:6px 0;flex:1;min-height:204px}
+.mini li{display:grid;grid-template-columns:62px 44px minmax(0,1fr);gap:8px;padding:5px 14px;font:12.5px/1.5 var(--mono);animation:line .3s both;animation-delay:calc(var(--i)*60ms)}
+.mini li span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini li .E{color:var(--error);font-weight:600}.mini li .W{color:var(--warn);font-weight:600}.mini li .I{color:var(--muted)}
+.mini li.wait{display:block;color:var(--muted);padding-top:14px;animation:none}
+.mini p{border-top:1px solid var(--line);padding:9px 14px;font-size:13.5px;font-weight:600;background:var(--band)}
+.said{margin-top:16px;font-weight:500;min-height:3.1em;max-width:80ch}
+.chunk{position:fixed;z-index:40;width:14px;height:14px;border-radius:4px;background:var(--accent);pointer-events:none}
+.facts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:40px;border-top:1px solid var(--line);padding-top:28px}
+.facts3 h3{font-size:1.05rem}
+.facts3 p{color:var(--muted);margin-top:8px;font-size:15px}
+
+/* who gets in */
+.users{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px 56px;align-items:start}
+.users>div>p{color:var(--muted);margin-top:16px;font-size:1.05rem;max-width:52ch}
+.ways{list-style:none;margin:28px 0 0;padding:0}
+.ways li{padding:16px 0;border-top:1px solid var(--line)}
+.ways b{display:block}
+.ways span{color:var(--muted);display:block;max-width:54ch}
+.builder{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:18px;min-width:0}
+.builder label.f{display:grid;gap:6px;font-weight:600}
+.builder input[type="text"]{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--ground);padding:9px 12px;font:14px var(--mono)}
+.builder input[type="text"][aria-invalid="true"]{border-color:var(--error)}
+.builder fieldset{border:0;margin:0;padding:0;min-width:0}
+.builder legend{font-weight:600;padding:0;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;font-size:14.5px;line-height:1.25}
+.seg label:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--band)}
+.seg input{accent-color:var(--accent);margin:0;flex:none}
+.code{display:flex;align-items:flex-start;gap:10px;background:var(--band);border:1px solid var(--line);border-radius:10px;padding:9px 9px 9px 14px;min-width:0}
+.code pre{margin:0;flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.75 var(--mono);padding:3px 0}
+.code .btn{flex:none;background:var(--card)}
+#u-note{margin-top:-8px;font-size:14px;color:var(--muted);min-height:1.55em}
+#u-note.bad{color:var(--error);font-weight:600}
+.listing{margin:0;padding:12px 14px;border-radius:10px;background:#111F17;color:#E4EFE8;font:12.5px/1.7 var(--mono);overflow-x:auto}
+.listing b{color:#A3BCFF;font-weight:600}
+
+/* settings */
+.conf{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.toml{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 0;min-width:0;font:13.5px/1.6 var(--mono)}
+.toml button{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 20px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+.toml button:hover{background:var(--band)}
+.toml button[aria-pressed="true"]{background:var(--tint);border-left-color:var(--accent)}
+.toml .head{display:block;padding:14px 23px 3px;color:var(--muted)}
+.toml b{font-weight:600}
+.explain{position:sticky;top:84px;border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--band)}
+.explain h3{font:600 1.05rem var(--mono);overflow-wrap:anywhere}
+.explain p{margin-top:10px}
+.explain .def{color:var(--muted);font-size:14.5px}
+
+/* limits and records */
+.limits{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 56px;align-items:start}
+.spec{margin:26px 0 0}
+.spec div{display:grid;grid-template-columns:138px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.spec dt{font-weight:600}
+.spec dd{margin:0;color:var(--muted)}
+.logs{margin:0;border-radius:14px;overflow:hidden;border:1px solid #2F4A3C;background:#111F17;color:#E4EFE8;min-width:0}
+.logs figcaption{padding:10px 16px;border-bottom:1px solid #2F4A3C;font:13px var(--mono);color:#9DB5A8}
+.logs pre{margin:0;padding:14px 16px 16px;font:12.5px/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.logs pre span{display:block;padding-left:3.2em;text-indent:-3.2em}
+.logs pre b{font-weight:600;color:#8FE0A8}
+.logs pre .warn b{color:#F0C46C}
+
+.end{text-align:center}
+.end p{color:var(--muted);margin:14px auto 24px;max-width:52ch}
+
+@media (max-width:980px){
+  .ps-grid,.big,.users,.conf,.limits{grid-template-columns:minmax(0,1fr)}
+  .big{gap:20px}
+  .sec-head{grid-template-columns:minmax(0,1fr)}
+  .facts3{grid-template-columns:minmax(0,1fr);gap:20px}
+  .explain{position:static}
+}
+@media (max-width:760px){
+  .doors{display:flex;flex-direction:column;row-gap:0}
+  .person.r{order:1}.wire-h.r{order:2}.machine-name{order:3}.door.r{order:4}.door.a{order:5}.person.a{order:7}.wire-h.a{order:6}
+  .wire-h{align-self:center;width:3px;height:44px;margin:0}
+  .wire-h.r{background:repeating-linear-gradient(180deg,var(--accent) 0 9px,transparent 9px 18px);animation-name:flow-y}
+  .wire-h.a{background:repeating-linear-gradient(180deg,var(--muted) 0 3px,transparent 3px 10px);margin:0}
+  .wire-h em{left:14px;bottom:auto;top:11px;translate:0 0}
+  .machine-name{margin-bottom:0}
+  .door.a{margin-top:0;padding-top:16px}
+  @keyframes flow-y{to{background-position:0 18px}}
+}
+@media (max-width:620px){
+  .seg{grid-template-columns:minmax(0,1fr)}
+  .blocks{grid-template-columns:36px repeat(12,minmax(0,1fr));gap:2px}
+  .blocks i{height:18px;border-radius:3px}
+  .blocks time{font-size:10px}
+  .spec div{grid-template-columns:minmax(0,1fr);gap:4px}
+  .term pre{height:300px;font-size:12px}
+}
+</style>
+
+<section class="ps-hero">
+  <div class="wrap ps-grid">
+    <div>
+      <h1>Let people read the logs. <span class="hl">Nothing else.</span></h1>
+      <p class="lede">pulse-server is a small SSH server with one job. People you add can follow, list and download the logs in the folders you choose. They can’t change a file, open a shell or run anything else.</p>
+      <div class="ctas"><a class="btn primary" href="install.html#server">Install pulse-server</a><a class="btn" href="#large">How large logs work</a></div>
+      <p class="optional">It’s optional. PulseReader already reads logs from any SSH server, with nothing installed there.</p>
+    </div>
+    <div>
+      <div class="term">
+        <div class="term-bar"><span>you@laptop</span><span class="verdict" id="verdict">Allowed</span></div>
+        <pre id="term" tabindex="0" aria-label="What happens when a reader tries this"></pre>
+      </div>
+      <div class="tries" role="group" aria-label="Try something as a reader">
+        <button type="button" data-try="follow">Follow a log</button>
+        <button type="button" data-try="list">List a folder</button>
+        <button type="button" data-try="get">Download</button>
+        <button type="button" data-try="rm">Delete</button>
+        <button type="button" data-try="put">Upload</button>
+        <button type="button" data-try="shell">Open a shell</button>
+        <button type="button" data-try="exec">Run a command</button>
+        <button type="button" data-try="forward">Forward a port</button>
+        <button type="button" data-try="outside">Read /etc/passwd</button>
+      </div>
+      <p class="why" id="why" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="beside">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>It runs <span class="hl">beside your SSH server</span>.</h2>
+      <p>Your admins keep the normal one. Readers get their own port, their own user list and only the folders you share, so nobody needs an account on the machine.</p>
+    </div>
+    <div class="doors">
+      <div class="machine-name">prod-web-02</div>
+      <div class="person r"><b>Readers</b><span>PulseReader, or an SFTP client</span></div>
+      <div class="wire-h r" aria-hidden="true"><em>read only</em></div>
+      <div class="door r"><span class="port">2222</span><div><b>pulse-server</b><span>/var/log and the folders you add</span></div></div>
+      <div class="person a"><b>Admins</b><span>Your usual ssh</span></div>
+      <div class="wire-h a" aria-hidden="true"><em>unchanged</em></div>
+      <div class="door a"><span class="port">22</span><div><b>sshd</b><span>A shell and everything else, as before</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="large">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Large logs <span class="hl">stay on the server</span>.</h2>
+      <p>For a big log, PulseReader asks pulse-server to index it. Searches then run where the file is, and only the parts you look at are downloaded. Try it on a made-up day of one log.</p>
+    </div>
+    <div class="ask" role="group" aria-label="Ask for something in the log">
+      <button type="button" data-q="open">Open it</button>
+      <button type="button" data-q="time">Pick 14:30 to 14:45</button>
+      <button type="button" data-q="errors">Errors only</button>
+      <button type="button" data-q="text">Search “timed out”</button>
+      <button type="button" data-q="field">status&gt;=500</button>
+    </div>
+    <div class="big">
+      <figure class="panel-s">
+        <figcaption>On the server <span>api.log, 1.8 GB</span></figcaption>
+        <div class="blocks" id="blocks" aria-hidden="true"></div>
+        <div class="key" aria-hidden="true"><span>15 minutes of the log</span><span class="k-e">has errors</span><span class="k-m">matches</span><span class="k-r">read by the server</span><span class="k-s">sent to you</span></div>
+      </figure>
+      <div class="mini skin" id="mini">
+        <header>PulseReader <span>api.log</span></header>
+        <ol id="rows" aria-label="Lines shown"></ol>
+        <p id="sent"></p>
+      </div>
+    </div>
+    <p class="said" id="said" role="status"></p>
+    <div class="facts3">
+      <div><h3>When it asks</h3><p>The log is 100 MB or more, isn’t compressed, is being loaded in full, and its lines carry a date.</p></div>
+      <div><h3>What the index holds</h3><p>For each block of a few hundred lines: where it is, its time range, how many lines of each level it has, and where every warning, error and fatal line starts.</p></div>
+      <div><h3>How it behaves</h3><p>Nothing is written next to the log. Readers who open a file the same way share one index, kept 10 minutes after the last one leaves. A busy server says no, and the log loads the usual way.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="users">
+  <div class="wrap users">
+    <div>
+      <h2>You decide <span class="hl">who gets in</span>.</h2>
+      <p>Readers are listed in pulse-server’s own settings file. Each signs in with a key or a password, and can be kept to their own folders.</p>
+      <ul class="ways">
+        <li><b>A public key</b><span>Works with their SSH agent or a key file. The private key never leaves their computer.</span></li>
+        <li><b>A file of keys</b><span>An <code>authorized_keys</code> file is read at every sign-in, so adding or removing a key needs no restart.</span></li>
+        <li><b>A password</b><span>At least 12 characters, kept only as an Argon2 hash. After 10 wrong ones, that address can’t use passwords for 10 minutes. Keys still work.</span></li>
+      </ul>
+    </div>
+    <form class="builder" id="builder" aria-label="Make the command that adds a reader" novalidate>
+      <label class="f">Their name <input type="text" id="u-name" value="alice" maxlength="64" autocomplete="off" spellcheck="false"></label>
+      <fieldset>
+        <legend>They sign in with</legend>
+        <div class="seg">
+          <label><input type="radio" name="way" value="key" checked>Their key</label>
+          <label><input type="radio" name="way" value="file">A keys file</label>
+          <label><input type="radio" name="way" value="password">A password</label>
+        </div>
+      </fieldset>
+      <label class="f">Only this folder <input type="text" id="u-folder" placeholder="All the shared folders" autocomplete="off" spellcheck="false"></label>
+      <div class="code"><pre><code id="u-cmd"></code></pre><button class="btn sm copy" type="button" id="u-copy">Copy</button></div>
+      <p id="u-note" role="status"></p>
+      <pre class="listing"><b>$</b> sudo pulse-server user list
+alice    1 key  (shared folders)
+bob      1 key  (/srv/myapp/logs/nginx)
+support  password  (shared folders)</pre>
+    </form>
+  </div>
+</section>
+
+<section class="sec" id="settings">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>One <span class="hl">settings file</span>.</h2>
+      <p>It lives at <code>/etc/pulse-server/config.toml</code>, and everything but the users has a default. Point at a line to see what it does.</p>
+    </div>
+    <div class="conf">
+      <div class="toml" id="toml"></div>
+      <div class="explain" id="explain" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="limits">
+  <div class="wrap limits">
+    <div>
+      <h2>Careful <span class="hl">from the start</span>.</h2>
+      <dl class="spec">
+        <div><dt>Signing in</dt><dd>60 seconds to do it, and one address can have at most 4 connections that haven’t yet.</dd></div>
+        <div><dt>Connections</dt><dd>64 at once unless you change it, with up to 8 channels in each.</dd></div>
+        <div><dt>Old RSA</dt><dd>Signatures that use SHA-1 are refused. RSA keys themselves work.</dd></div>
+        <div><dt>Following</dt><dd>Starts up to 10,000 lines back, or at a byte position after a dropped connection.</dd></div>
+        <div><dt>The service</dt><dd>Runs as its own user. It can’t gain privileges, sees the system as read-only and can’t see <code>/home</code>.</dd></div>
+      </dl>
+    </div>
+    <figure class="logs">
+      <figcaption>journalctl -u pulse-server</figcaption>
+      <pre><span><b>INFO</b>  alice signed in from 10.0.4.22:51810 with key SHA256:Dc68KA3IATFVUJUg4/Ms+upXBt52rCNG49yMfFPNXCc</span><span><b>INFO</b>  alice from 10.0.4.22:51810 is following "/srv/myapp/logs/app.log"</span><span><b>INFO</b>  alice from 10.0.4.22:51810 opened "/srv/myapp/logs/app.log"</span><span class="warn"><b>WARN</b>  refused "support" from 203.0.113.9:40122 with a password</span><span class="warn"><b>WARN</b>  203.0.113.9 has failed too often and must wait before trying again</span></pre>
+      <figcaption style="border:0;border-top:1px solid #2F4A3C">Sign-ins, refused sign-ins, opened files, streams and indexes. Never passwords or file contents.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec end">
+  <div class="wrap">
+    <h2>Six steps to <span class="hl">set it up</span>.</h2>
+    <p>On a Linux server with systemd: build it, add a reader, start the service and open one port.</p>
+    <a class="btn primary" href="install.html#server">Install pulse-server</a>
+  </div>
+</section>
+</main>
+
+<style>
+.foot-pulse{display:block;width:100%;height:156px;margin-bottom:-1px;font-family:var(--mono);font-size:12px}
+.foot-pulse text{fill:var(--muted)}
+.foot-pulse text.alert{fill:var(--error);font-weight:600}
+.foot-pulse .grid{fill:none;stroke:var(--muted);stroke-width:1;opacity:.22}
+.foot-pulse .vol{fill:var(--accent);opacity:.14;transition:opacity .4s}
+.foot-pulse .vol.red{fill:var(--error);opacity:.24}
+.foot-pulse .vol.seen{opacity:.38}
+.foot-pulse .vol.red.seen{opacity:.58}
+.foot-pulse .heart{fill:var(--error);transform-box:fill-box;transform-origin:50% 50%}
+.foot-pulse path{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.foot-pulse .under{fill:var(--brand)}
+.foot-pulse .quiet{fill:none;stroke:var(--accent);opacity:.3}
+.foot-pulse .quiet.red{stroke:var(--error);opacity:.6}
+.foot-pulse .live{fill:none;stroke-width:2.6}
+.foot-pulse .dot{fill:var(--accent)}
+.foot-pulse .halo{fill:var(--accent);opacity:.2}
+.foot-pulse.still .live,.foot-pulse.still circle{display:none}
+.foot-pulse.still .quiet{opacity:1}
+.foot-body{background:var(--brand);color:var(--ink);padding:34px 0 26px}
+.foot-top{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:40px 56px;align-items:start}
+.foot-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.foot-index a{display:flex;flex-direction:column;gap:5px;padding:13px 16px 15px;border:1px solid var(--line);border-radius:10px;background:var(--ground);color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.foot-index a:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.foot-index b{font-weight:600}
+.foot-index span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.foot-side{display:grid;gap:14px;justify-items:start;min-width:0}
+.foot-lead{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.foot-side p:not(.foot-lead){color:var(--muted);font-size:14.5px;line-height:1.55;max-width:44ch}
+.foot-cmd{display:flex;align-items:center;gap:10px;width:100%;background:var(--ground);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 14px}
+.foot-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:13.5px var(--mono)}
+.foot-up{color:var(--ink);font-weight:600;font-size:14.5px}
+.foot-mark{display:flex;align-items:baseline;gap:.18em;margin-top:44px;font-size:clamp(40px,12.4vw,172px);line-height:1}
+.foot-icon{width:1.02em;height:1.02em;flex:none;position:relative;top:.1em}
+.foot-icon .bar{transform-box:fill-box;transform-origin:50% 100%}
+.foot-name{font-weight:700;letter-spacing:-.04em;white-space:nowrap}
+@media (max-width:980px){.foot-top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .foot-pulse{height:128px;font-size:11px}
+  .foot-body{padding-top:28px}
+  .foot-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .foot-index a{padding:12px 13px 14px}
+  .foot-mark{margin-top:40px}
+}
+</style>
+<footer id="foot">
+  <svg class="foot-pulse" id="foot-pulse" aria-hidden="true"></svg>
+  <div class="foot-body">
+    <div class="wrap">
+      <div class="foot-top">
+        <nav class="foot-index" aria-label="Every part of this site">
+          <a href="index.html#try"><b>Try it</b><span>A working sample window with a failed checkout to solve</span></a>
+          <a href="index.html#request"><b>Follow a request</b><span>Filter on a request_id and see only its lines</span></a>
+          <a href="index.html#price"><b>Pricing</b><span>Free. Reading your own logs costs nothing</span></a>
+          <a href="index.html#themes"><b>Light and dark</b><span>Drag across the app's two themes to compare</span></a>
+          <a href="index.html#formats"><b>Formats</b><span>Paste a line of your own and see how it reads</span></a>
+          <a href="index.html#servers"><b>Servers</b><span>Lines over SSH, with nothing installed on the server</span></a>
+          <a href="index.html#loading"><b>Load options</b><span>Choose how far back to read, rotated files too</span></a>
+          <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
+          <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>
+          <a href="index.html#details"><b>Details</b><span>What else it does, and where it keeps things</span></a>
+          <a href="install.html"><b>Install</b><span>Build the app on a Mac or on Linux</span></a>
+          <a href="pulse-server.html"><b>pulse-server</b><span>Let people read logs without giving them a shell</span></a>
+          <a href="pulse-server.html#large"><b>Large logs</b><span>Indexed and searched on the server</span></a>
+          <a href="install.html#server"><b>Run the server</b><span>Set it up on Linux, with its users and service</span></a>
+        </nav>
+        <div class="foot-side">
+          <p class="foot-lead">Find the minute it broke.</p>
+          
+          <a class="btn primary" href="install.html">Open the Install page</a>
+          
+          
+          <p>It reads JSON lines, logfmt, syslog, access and console logs, and your own pattern, from plain or compressed files.</p>
+          <p>Every log line shown on this page is made up.</p>
+          <a class="foot-up" href="#top">Back to the top</a>
+        </div>
+      </div>
+      <div class="foot-mark" id="foot-mark">
+        <svg class="foot-icon" id="foot-icon" viewBox="0 0 512 512" aria-hidden="true">
+          <rect width="512" height="512" rx="116" fill="#C6E2CC"/>
+          <rect class="bar" data-k=".26" x="66" y="292" width="56" height="110" rx="12" fill="#4A5F54"/>
+          <rect class="bar" data-k=".34" x="390" y="320" width="56" height="82" rx="12" fill="#4A5F54"/>
+          <rect class="bar" data-k=".15" x="194" y="206" width="56" height="196" rx="12" fill="#A8201A"/>
+          <rect class="bar" data-k=".11" x="262" y="130" width="56" height="272" rx="12" fill="#A8201A"/>
+          <rect x="150" y="76" width="212" height="372" rx="36" fill="none" stroke="#1D4DB8" stroke-width="28"/>
+        </svg>
+        <span class="foot-name" id="foot-name">PulseReader</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const root = document.documentElement;
+
+/* ---------- theme, shared with the home page ---------- */
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const SUN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/></svg>';
+const MOON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3Z"/></svg>';
+function paintTheme() {
+  $('#theme').innerHTML = dark() ? SUN : MOON;
+  $('#theme').setAttribute('aria-label', dark() ? 'Switch to light theme' : 'Switch to dark theme');
+}
+try { const t = localStorage.getItem('pr-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch {}
+$('#theme').addEventListener('click', e => {
+  const next = dark() ? 'light' : 'dark', button = e.currentTarget.getBoundingClientRect();
+  const apply = () => { root.dataset.theme = next; try { localStorage.setItem('pr-theme', next); } catch {} paintTheme(); };
+  if (!document.startViewTransition || still.matches) return apply();
+  const x = button.x + button.width / 2, y = button.y + button.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`]}, {duration:560, easing:'cubic-bezier(.3,0,.1,1)', pseudoElement:'::view-transition-new(root)'})).catch(() => {});
+});
+new MutationObserver(paintTheme).observe(root, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+paintTheme();
+
+/* ---------- small helpers ---------- */
+async function copy(text, button, label = 'Copy') {
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+  catch { button.textContent = 'Select the text to copy'; }
+  clearTimeout(button._back);
+  button._back = setTimeout(() => { button.textContent = label; }, 1600);
+}
+const seenOnce = (node, run, part = .35) => {
+  if (!node) return;
+  if (!('IntersectionObserver' in window)) return run();
+  const o = new IntersectionObserver(e => { if (e[0].isIntersecting) { o.disconnect(); run(); } }, {threshold:part});
+  o.observe(node);
+};
+$$('h1 .hl, h2 .hl').forEach(n => seenOnce(n, () => setTimeout(() => n.classList.add('on'), 250), 1));
+$$('.site .logo rect:not([fill="none"])').forEach((r, i) => r.style.setProperty('--d', i * 90 + 'ms'));
+$$('.foot-cmd .copy').forEach(b => b.addEventListener('click', () => copy(b.previousElementSibling.textContent, b)));
+
+/* ---------- pulse-server page ---------- */
+const pause = ms => new Promise(done => setTimeout(done, still.matches ? 0 : ms));
+
+/* The terminal. What the server answers is what pulse-server and OpenSSH printed when tried. */
+(() => {
+  const out = $('#term'), verdict = $('#verdict'), why = $('#why');
+  const HOST = 'alice@prod-web-02', FILE = '/srv/myapp/logs/app.log';
+  const json = (time, level, msg, id) => `{"ts":"2026-12-22T${time}+05:30","level":${level},"msg":"${msg}","request_id":"${id}"}`;
+  const cmd = text => ({cmd:text, ps:'$'}), sftp = text => ({cmd:text, ps:'sftp>'});
+  const say = (text, kind = '', after = 160) => ({text, kind, after});
+  const open = [cmd(`sftp -P 2222 ${HOST}`), say('Connected to prod-web-02.', 'dim', 420)];
+  const TRIES = {
+    follow:{ok:true, why:'New lines arrive as they’re written, and following carries on when the log is rotated.', steps:[
+      cmd(`ssh -p 2222 ${HOST} follow -n 3 ${FILE}`),
+      say(json('14:32:05', 30, 'checkout started', 'req-8f2c'), '', 450), say(json('14:32:08', 40, 'waiting for a database connection', 'req-8f2c')),
+      say(json('14:32:13', 50, 'checkout failed', 'req-8f2c'), 'hot'),
+      say(json('14:32:15', 50, 'checkout failed', 'req-c904'), 'hot', 1500), say(json('14:32:21', 40, 'waiting for a database connection', 'req-77ab'), '', 1700),
+      say(`follow: ${FILE} was replaced, so the new file is followed`, 'note', 1900),
+      say(json('14:33:00', 30, 'checkout started', 'req-a113'), '', 1200), say(json('14:33:04', 30, 'payment authorised', 'req-a113'), '', 2100)]},
+    list:{ok:true, why:'Readers see the files in the folders you shared, and any SFTP client can list them.', steps:[
+      ...open, sftp('ls -l /srv/myapp/logs'),
+      say('-rw-r--r-- 0 0 0    493 Dec 22 14:33 app.log', '', 300), say('-rw-r--r-- 0 0 0  59400 Dec 22 14:33 app.log.1', '', 60), say('drwxr-xr-x 0 0 0   4096 Dec 22 09:00 nginx', '', 60)]},
+    get:{ok:true, why:'Downloading is allowed. Reading is the whole point.', steps:[
+      ...open, sftp(`get ${FILE}`), say(`Fetching ${FILE} to app.log`, '', 300), say('app.log            100%  493     1.0MB/s   00:00', '', 500)]},
+    rm:{ok:false, why:'Nothing can be deleted, changed or renamed.', steps:[
+      ...open, sftp(`rm ${FILE}`), say(`Removing ${FILE}`, '', 300), say(`remote delete ${FILE}: Permission denied`, 'err', 350)]},
+    put:{ok:false, why:'Nothing can be written, so there’s no way to leave a file behind.', steps:[
+      ...open, sftp('put fix.sh /srv/myapp/logs/'), say('Uploading fix.sh to /srv/myapp/logs/fix.sh', '', 300), say('dest open "/srv/myapp/logs/fix.sh": Permission denied', 'err', 350)]},
+    shell:{ok:false, why:'There is no shell to get.', steps:[
+      cmd(`ssh -p 2222 ${HOST}`), say('PTY allocation request failed on channel 0', 'err', 500), say('shell request failed on channel 0', 'err')]},
+    exec:{ok:false, why:'follow is the only command it knows.', steps:[
+      cmd(`ssh -p 2222 ${HOST} cat /etc/passwd`), say('exec request failed on channel 0', 'err', 500)]},
+    forward:{ok:false, why:'A reader can’t use the server as a way into your network.', steps:[
+      cmd(`ssh -N -p 2222 -L 5432:db-01:5432 ${HOST}`), say('(then, as soon as something connects to port 5432)', 'dim', 900),
+      say('channel 1: open failed: administratively prohibited: Administratively prohibited', 'err', 600)]},
+    outside:{ok:false, why:'Outside the shared folders there’s nothing to read, even through “..” in a path.', steps:[
+      cmd(`ssh -p 2222 ${HOST} follow /etc/passwd`), say('follow: /etc/passwd: not allowed. Only files in the shared folders can be followed', 'err', 500)]}
+  };
+  let run = 0;
+  const add = (cls, text) => { const span = document.createElement('span'); if (cls) span.className = cls; span.textContent = text; out.append(span); return span; };
+  const bottom = () => { out.scrollTop = out.scrollHeight; };
+
+  async function play(name) {
+    const me = ++run, t = TRIES[name];
+    $$('.tries button').forEach(b => b.setAttribute('aria-pressed', b.dataset.try === name));
+    out.textContent = ''; why.textContent = '';
+    verdict.style.visibility = 'hidden';
+    const caret = document.createElement('i'); caret.className = 'caret';
+    let ruled = false;
+    for (const s of t.steps) {
+      if (me !== run) return;
+      if (s.cmd !== undefined) {
+        add('ps1', s.ps + ' ');
+        const typed = add('', ''); out.append(caret);
+        if (!still.matches) for (let i = 1; i <= s.cmd.length; i += 2) { typed.textContent = s.cmd.slice(0, i + 1); bottom(); await pause(22); if (me !== run) return; }
+        typed.textContent = s.cmd; caret.remove(); add('', '\n');
+      } else {
+        out.append(caret);
+        await pause(s.after);
+        if (me !== run) return;
+        caret.remove();
+        add('in ' + s.kind, s.text + '\n');
+      }
+      bottom();
+      /* the verdict lands with the answer, not before the question */
+      if (!ruled && (s.kind === 'err' || (t.ok && s.cmd === undefined && s.kind !== 'dim'))) {
+        ruled = true;
+        verdict.textContent = t.ok ? 'Allowed' : 'Refused';
+        verdict.classList.toggle('no', !t.ok);
+        verdict.style.visibility = '';
+        verdict.classList.remove('pop'); void verdict.offsetWidth; verdict.classList.add('pop');
+        why.textContent = t.why;
+      }
+    }
+    out.append(caret); bottom();
+  }
+  $$('.tries button').forEach(b => b.addEventListener('click', () => play(b.dataset.try)));
+  seenOnce(out, () => play('follow'), .3);
+})();
+
+/* Large logs: 96 quarter hours of one made-up day. */
+(() => {
+  const box = $('#blocks'), rows = $('#rows'), sent = $('#sent'), said = $('#said');
+  const SPIKE = [58, 59], WARN = [9, 27, 44, 57, 58, 60, 73, 86], ERR = [27, 58, 59];
+  const cells = [];
+  for (let i = 0; i < 96; i++) {
+    if (i % 12 === 0) { const t = document.createElement('time'); t.textContent = String(i / 4 | 0).padStart(2, '0') + ':00'; box.append(t); }
+    const cell = document.createElement('i');
+    if (WARN.includes(i)) cell.className = 'w';
+    if (ERR.includes(i)) cell.className = 'e';
+    box.append(cell); cells.push(cell);
+  }
+  const L = (time, level, msg) => [time, level, msg];
+  const ASK = {
+    open:{cells:[95], foot:'Sent to you: 1 of 96 squares', said:'Opening the log sends the end of it. The rest stays on the server until you scroll to it.',
+      lines:[L('23:58:41', 'I', 'checkout completed'), L('23:58:55', 'I', 'price cache hit'), L('23:59:02', 'I', 'GET /cart 200'), L('23:59:30', 'W', 'slow query: 1240 ms'), L('23:59:58', 'I', 'log rotated')]},
+    time:{cells:[58], foot:'Sent to you: 1 of 96 squares', said:'Drag across the timeline to pick a stretch. The index holds each block’s time range, so only that part is fetched.',
+      lines:[L('14:32:05', 'I', 'checkout started'), L('14:32:08', 'W', 'waiting for a database connection'), L('14:32:13', 'E', 'timed out waiting for a database connection'), L('14:32:13', 'E', 'checkout failed'), L('14:32:15', 'E', 'checkout failed')]},
+    errors:{cells:SPIKE, match:ERR, foot:'Sent to you: 2 of 96 squares', said:'The index already knows where every error starts, so nothing has to be read again. Only the errors on screen are fetched.',
+      lines:[L('14:32:13', 'E', 'timed out waiting for a database connection'), L('14:32:13', 'E', 'checkout failed'), L('14:32:15', 'E', 'checkout failed'), L('14:41:02', 'E', 'timed out waiting for a database connection'), L('14:47:19', 'E', 'payment provider returned 502')]},
+    text:{cells:SPIKE, match:SPIKE, scan:true, foot:'Sent to you: 2 of 96 squares', said:'The server reads the file for you and sends back where the matches are. The file itself doesn’t travel.',
+      lines:[L('14:32:13', 'E', 'timed out waiting for a database connection'), L('14:38:44', 'E', 'timed out waiting for a database connection'), L('14:41:02', 'E', 'timed out waiting for a database connection'), L('14:46:30', 'E', 'timed out waiting for a database connection')]},
+    field:{cells:SPIKE, match:SPIKE, scan:true, foot:'Sent to you: 2 of 96 squares', said:'A search on fields also keeps their values in a temporary database on the server, so the next one is quicker. Press it again.',
+      again:'This time the server answers from the values it kept, without reading the file again.',
+      lines:[L('14:32:13', 'E', 'POST /checkout status=503'), L('14:32:15', 'E', 'POST /checkout status=504'), L('14:47:19', 'E', 'POST /pay status=502'), L('14:48:03', 'E', 'POST /checkout status=503')]}
+  };
+  let run = 0, kept = false;
+  const paintRows = lines => {
+    rows.innerHTML = lines.map(([t, l, m], i) => `<li style="--i:${i}"><span>${t}</span><span class="${l}">${{I:'Info', W:'Warn', E:'Error'}[l]}</span><span>${esc(m)}</span></li>`).join('');
+  };
+  function fly(from) {
+    if (still.matches) return;
+    const a = cells[from].getBoundingClientRect(), b = rows.getBoundingClientRect();
+    if (a.bottom < 0 || a.top > innerHeight) return;
+    for (let k = 0; k < 3; k++) {
+      const chunk = document.createElement('span'); chunk.className = 'chunk';
+      chunk.style.left = a.left + a.width / 2 - 7 + 'px'; chunk.style.top = a.top + a.height / 2 - 7 + 'px';
+      document.body.append(chunk);
+      const dx = b.left + 36 - (a.left + a.width / 2), dy = b.top + 24 + k * 30 - (a.top + a.height / 2);
+      chunk.animate([{transform:'translate(0,0) scale(.6)'}, {transform:`translate(${dx * .5}px,${dy * .5 - 46}px) scale(1.15)`, offset:.5}, {transform:`translate(${dx}px,${dy}px) scale(.5)`, opacity:.2}],
+        {duration:620, delay:k * 90, easing:'cubic-bezier(.4,0,.3,1)', fill:'both'}).finished.then(() => chunk.remove(), () => chunk.remove());
+    }
+  }
+  async function ask(name, quiet) {
+    const me = ++run, q = ASK[name], repeat = name === 'field' && kept;
+    $$('.ask button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === name));
+    cells.forEach(c => c.classList.remove('read', 'match', 'sent'));
+    rows.innerHTML = '<li class="wait">Asking the server…</li>'; sent.textContent = ''; said.textContent = '';
+    if (q.scan && !repeat && !quiet) {
+      rows.innerHTML = '<li class="wait">The server is reading the file…</li>';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 12; c++) cells[r * 12 + c].classList.add('read');
+        await pause(150);
+        if (me !== run) return;
+      }
+    } else if (!quiet) { await pause(260); if (me !== run) return; }
+    for (const i of q.match || []) cells[i].classList.add('match');
+    if (q.match && !quiet) { await pause(420); if (me !== run) return; }
+    for (const i of q.cells) { cells[i].classList.remove('match'); cells[i].classList.add('sent'); }
+    if (!quiet) { fly(q.cells[0]); await pause(560); if (me !== run) return; }
+    paintRows(q.lines);
+    sent.textContent = q.foot;
+    said.textContent = repeat ? q.again : q.said;
+    if (name === 'field') kept = true;
+  }
+  $$('.ask button').forEach(b => b.addEventListener('click', () => ask(b.dataset.q)));
+  ask('open', true);
+  seenOnce(box, () => ask('time'), .6);
+})();
+
+/* The command that adds a reader, as the pulse-server help describes it. */
+(() => {
+  const name = $('#u-name'), folder = $('#u-folder'), cmd = $('#u-cmd'), note = $('#u-note'), button = $('#u-copy');
+  const quote = s => /^[A-Za-z0-9_./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
+  function paint() {
+    const who = name.value.trim(), way = $('input[name="way"]:checked').value, only = folder.value.trim();
+    const ok = /^[A-Za-z0-9._-]{1,64}$/.test(who) && !who.startsWith('-');
+    const badFolder = only && (!only.startsWith('/') || only === '/');
+    name.setAttribute('aria-invalid', !ok); folder.setAttribute('aria-invalid', !!badFolder);
+    button.disabled = !ok || badFolder;
+    note.classList.toggle('bad', !ok || !!badFolder);
+    if (!ok) { cmd.textContent = 'sudo pulse-server user add …'; note.textContent = 'A name uses letters, digits, “.”, “_” and “-”.'; return; }
+    if (badFolder) { note.textContent = only === '/' ? '“/” itself can’t be shared.' : 'Give the folder’s full path, starting with “/”.'; }
+    const how = {key:`--key-file ${who}.pub`, file:`--authorized-keys /etc/pulse-server/${who}.keys`, password:'--password'}[way];
+    cmd.textContent = `sudo pulse-server user add ${who} ${how}${only && !badFolder ? ` --folder ${quote(only)}` : ''}\nsudo systemctl restart pulse-server`;
+    if (!badFolder) note.textContent = {key:`Save their public key as ${who}.pub first.`, file:'Put their public keys in that file, one per line.', password:'It asks for the password twice, without showing it.'}[way];
+  }
+  $('#builder').addEventListener('input', paint);
+  $('#builder').addEventListener('submit', e => e.preventDefault());
+  button.addEventListener('click', () => copy(cmd.textContent, button));
+  paint();
+})();
+
+/* The settings file, one line at a time. */
+(() => {
+  const box = $('#toml'), explain = $('#explain');
+  const LINES = [
+    ['listen = "0.0.0.0:2222"', 'listen', 'The address and port readers connect to.', 'Default: 0.0.0.0:2222'],
+    ['host_key = "/var/lib/pulse-server/host_key"', 'host_key', 'The server’s own key. It’s made on the first start if it’s missing, and other users must not be able to read it.', 'Default: /var/lib/pulse-server/host_key'],
+    ['paths = ["/var/log", "/srv/myapp/logs"]', 'paths', 'The folders every reader can read. “/” itself can’t be shared.', 'Default: ["/var/log"]'],
+    ['max_connections = 64', 'max_connections', 'The most connections at once.', 'Default: 64'],
+    ['index_below_load = 50', 'index_below_load', 'A new index is started only while load per processor core and memory use are both under this percentage. 0 turns indexing off.', 'Default: 50'],
+    ['index_memory_mb = 64', 'index_memory_mb', 'Once the indexes hold this much, unused ones are dropped and no new one is started.', 'Default: 64'],
+    ['index_keep_minutes = 10', 'index_keep_minutes', 'How long an index is kept after its last reader leaves.', 'Default: 10'],
+    '[[user]]',
+    ['name = "alice"', 'name', 'What they sign in as. Each reader has one [[user]] block.', ''],
+    ['keys = ["ssh-ed25519 AAAA… alice@laptop"]', 'keys', 'Public keys, listed right here.', ''],
+    '[[user]]',
+    ['name = "deploy"', 'name', 'What they sign in as. Each reader has one [[user]] block.', ''],
+    ['authorized_keys = "/etc/pulse-server/deploy.keys"', 'authorized_keys', 'A file of public keys, one per line, read at every sign-in. It’s ignored if other users can change it.', ''],
+    '[[user]]',
+    ['name = "support"', 'name', 'What they sign in as. Each reader has one [[user]] block.', ''],
+    ['password_hash = "$argon2id$v=19$…"', 'password_hash', 'Made by “pulse-server hash-password”, or by “user add --password”. The password itself is never stored.', ''],
+    ['paths = ["/srv/myapp/logs"]', 'paths, for one user', 'This reader sees these folders instead of the shared ones.', 'Default: the shared folders']
+  ];
+  const show = button => {
+    box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+    const [, key, text, def] = LINES[button.dataset.i];
+    explain.innerHTML = `<h3>${esc(key)}</h3><p>${esc(text)}</p>${def ? `<p class="def">${esc(def)}</p>` : ''}`;
+  };
+  LINES.forEach((line, i) => {
+    if (typeof line === 'string') { const head = document.createElement('span'); head.className = 'head'; head.textContent = line; box.append(head); return; }
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i;
+    const eq = line[0].indexOf(' = ');
+    b.innerHTML = `<b>${esc(line[0].slice(0, eq))}</b>${esc(line[0].slice(eq))}`;
+    for (const kind of ['click', 'focus', 'pointerenter']) b.addEventListener(kind, () => show(b));
+    box.append(b);
+  });
+  show(box.querySelectorAll('button')[2]);
+})();
+
+/* ---------- footer: the pulse keeps beating, and the app icon beats with it ---------- */
+(() => {
+  const foot = $('#foot'); if (!foot) return;
+  const svg = $('#foot-pulse'), mark = $('#foot-mark'), name = $('#foot-name'), icon = $('#foot-icon');
+  const NS = 'http://www.w3.org/2000/svg', TAIL = 380;
+  const make = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
+  let W = 0, H = 0, points = [], peaks = [], head = 0, then = 0, raf = 0, seen = false, sweeps = [], dot = null, halo = null;
+  let vols = [], readout = null, heart = null, hotX = 0, shown = '';
+
+  /* one beat is drawn like a heart monitor (P, QRS, T); one spike in the row is red */
+  function trace(width, height) {
+    const base = Math.round(height * .72), tall = base - 34;
+    const count = Math.max(2, Math.round(width / (width < 700 ? 150 : 230))), step = width / count;
+    const wide = Math.min(step * .84, 230), hot = Math.min(count - 1, Math.floor(count * .65));
+    const line = [[0, base]], tops = [];
+    let red = [];
+    for (let i = 0; i < count; i++) {
+      const left = i * step + (step - wide) / 2, size = i === hot ? 1 : [.46, .68, .54][i % 3];
+      const to = (f, rise) => line.push([+(left + f * wide).toFixed(1), +(base - rise * tall * size).toFixed(1)]);
+      const swell = (from, till, rise) => { for (let s = 0; s <= 12; s++) to(from + (till - from) * s / 12, rise * Math.sin(Math.PI * s / 12)); };
+      swell(0, .18, .16);
+      const first = line.length;
+      to(.3, 0); to(.35, -.1); to(.42, 1); to(.5, -.3); to(.56, 0);
+      if (i === hot) red = line.slice(first);
+      tops.push({x:left + .42 * wide, size});
+      swell(.66, 1, .24);
+    }
+    line.push([width, base]);
+    return {line, tops, red};
+  }
+
+  function build() {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || (w === W && h === H)) return;
+    W = w; H = h;
+    const {line, tops, red} = trace(W, H), d = list => 'M' + list.map(p => p.join(' ')).join('L');
+    points = line; peaks = tops;
+    const base = Math.round(H * .72), tall = base - 34, hot = Math.min(tops.length - 1, Math.floor(tops.length * .65));
+    hotX = tops[hot].x;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const defs = make('defs', {}, svg);
+    // a gradient that travels with the head: bright at the dot, fading behind it, nothing ahead
+    sweeps = ['accent', 'error'].map(tone => {
+      const g = make('linearGradient', {id:'sweep-' + tone, gradientUnits:'userSpaceOnUse', y1:0, y2:0}, defs);
+      for (const [offset, alpha] of [[0, 0], [.999, 1], [1, 0]]) make('stop', {offset, style:`stop-color:var(--${tone});stop-opacity:${alpha}`}, g);
+      return g;
+    });
+    make('path', {class:'under', d:`${d(line)}L${W} ${H}L0 ${H}Z`}, svg);
+    // monitor paper, fading out at the top and bottom so the pulse stays the only edge
+    const paper = make('pattern', {id:'paper', width:18, height:18, patternUnits:'userSpaceOnUse'}, defs);
+    make('path', {class:'grid', d:'M18 0H0V18'}, paper);
+    const fade = make('linearGradient', {id:'paper-fade', x1:0, y1:0, x2:0, y2:1}, defs);
+    for (const [offset, alpha] of [[0, 0], [.45, 1], [.75, 1], [1, 0]]) make('stop', {offset, 'stop-color':'#fff', 'stop-opacity':alpha}, fade);
+    const mask = make('mask', {id:'paper-mask', maskUnits:'userSpaceOnUse', x:0, y:0, width:W, height:H}, defs);
+    make('rect', {width:W, height:H, fill:'url(#paper-fade)'}, mask);
+    make('rect', {width:W, height:H, fill:'url(#paper)', mask:'url(#paper-mask)'}, svg);
+    // log volume behind the trace: busier around each beat, red where errors pile up
+    vols = [];
+    for (let x = 3, i = 0; x < W - 6; x += 10, i++) {
+      const near = tops.reduce((m, p) => Math.max(m, p.size * Math.exp(-(((x - p.x) / 34) ** 2))), 0);
+      const v = Math.min(1, .16 + .2 * Math.abs(Math.sin(i * 2.3) * Math.cos(i * .7)) + .62 * near);
+      const bad = Math.abs(x - hotX) < 44, h = +(v * tall * .55).toFixed(1);
+      vols.push({x, v, bad, n:make('rect', {class:bad ? 'vol red' : 'vol', x, y:base - h, width:6, height:h, rx:1.5}, svg)});
+    }
+    // time marks, set so that the red spike falls at 14:32 as in the sample
+    const apart = W < 700 ? 3 : 6;
+    for (let k = 1; k < apart; k++) {
+      const x = W * k / apart;
+      make('text', {x, y:H - 6, 'text-anchor':'middle'}, svg).textContent = clock(x);
+    }
+    const left = Math.max(16, (W - 1240) / 2);
+    heart = make('path', {class:'heart', d:`M${left + 7} 19C${left - 3} 12 ${left} 5 ${left + 4} 6Q${left + 6} 6.500 ${left + 7} 9Q${left + 8} 6.500 ${left + 10} 6C${left + 14} 5 ${left + 17} 12 ${left + 7} 19Z`}, svg);
+    readout = make('text', {x:left + 22, y:17}, svg); shown = '';
+    make('text', {class:'alert', x:hotX + 14, y:base - tall + 10}, svg).textContent = 'errors spike';
+    make('path', {class:'quiet', d:d(line)}, svg);
+    make('path', {class:'quiet red', d:d(red)}, svg);
+    make('path', {class:'live', d:d(line), stroke:'url(#sweep-accent)'}, svg);
+    make('path', {class:'live', d:d(red), stroke:'url(#sweep-error)'}, svg);
+    halo = make('circle', {class:'halo', r:11}, svg);
+    dot = make('circle', {class:'dot', r:4}, svg);
+    head = Math.min(head, W);
+    paint();
+  }
+
+  const heightAt = x => {
+    let lo = 0, hi = points.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (points[mid][0] <= x) lo = mid; else hi = mid; }
+    const [x0, y0] = points[lo], [x1, y1] = points[hi];
+    return x1 === x0 ? y0 : y0 + (y1 - y0) * (Math.min(Math.max(x, x0), x1) - x0) / (x1 - x0);
+  };
+  const clock = x => { const m = Math.floor(872 + (x - hotX) / W * 30); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  // what the monitor says at a point along the trace
+  function read(x) {
+    const bar = vols[Math.max(0, Math.min(vols.length - 1, Math.round((x - 6) / 10)))];
+    if (!bar) return;
+    const text = `${clock(x)} · ${Math.round(8 + bar.v * 60)} lines/s · ${bar.bad ? Math.round(bar.v * 40) : 0} errors/s`;
+    if (text !== shown) { shown = text; readout.textContent = text; readout.classList.toggle('alert', bar.bad); }
+  }
+  function paint() {
+    if (!dot) return;
+    const idle = still.matches;
+    read(idle ? hotX : Math.min(head, W));
+    for (const b of vols) b.n.classList.toggle('seen', !idle && b.x <= head && b.x > head - TAIL);
+    for (const g of sweeps) { g.setAttribute('x1', head - TAIL); g.setAttribute('x2', head); }
+    for (const c of [halo, dot]) {
+      c.style.display = head <= W ? '' : 'none';
+      c.setAttribute('cx', head); c.setAttribute('cy', heightAt(head));
+    }
+  }
+  function beat(strength) {
+    if (still.matches) return;
+    heart?.animate([{transform:'scale(1)'}, {transform:`scale(${1 + .45 * strength})`, offset:.25}, {transform:'scale(1)'}], {duration:420, easing:'ease-out'});
+    for (const bar of $$('#foot-icon .bar')) {
+      bar.animate([{transform:'scaleY(1)'}, {transform:`scaleY(${1 + bar.dataset.k * strength})`, offset:.3}, {transform:'scaleY(1)'}],
+        {duration:520, easing:'cubic-bezier(.3,0,.3,1)'});
+    }
+  }
+  function frame(now) {
+    const before = head;
+    head += Math.max(200, W / 4.4) * Math.min(.05, Math.max(0, now - then) / 1000);
+    then = now;
+    for (const p of peaks) if (before < p.x && head >= p.x) beat(p.size);
+    if (head > W + TAIL * .6) head = 0;
+    paint();
+    raf = requestAnimationFrame(frame);
+  }
+  function run() {
+    cancelAnimationFrame(raf);
+    svg.classList.toggle('still', still.matches);
+    if (still.matches || !seen) return;
+    then = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* the name and icon fill the width exactly, whatever the screen */
+  function fit() {
+    name.style.fontSize = '100px';
+    const wide = name.getBoundingClientRect().width;
+    name.style.fontSize = '';
+    if (wide) mark.style.fontSize = (mark.clientWidth / (wide / 100 + 1.02 + .18)).toFixed(2) + 'px';
+  }
+
+  build(); fit();
+  if ('ResizeObserver' in window) new ResizeObserver(() => { build(); fit(); }).observe(svg);
+  document.fonts?.ready.then(fit);
+  document.fonts?.addEventListener?.('loadingdone', fit);
+  still.addEventListener('change', run);
+  icon.addEventListener('pointerenter', () => beat(1));
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(foot);
+  else { seen = true; run(); }
+  svg.classList.toggle('still', still.matches);
+})();
+</script>
+</body>
+</html>
