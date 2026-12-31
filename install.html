@@ -214,6 +214,10 @@ h1{font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.02;letter-spacing:-.032em}
 
 <style>
 .gate{margin-top:14px;color:var(--muted);font-size:15px;max-width:66ch}
+.gate code{font:.9em var(--mono);color:var(--ink)}
+.get{padding-top:44px}
+.get>p:not(.gate){color:var(--muted);margin-top:12px;max-width:62ch}
+.get .code{max-width:640px}
 .fo{padding-top:60px;scroll-margin-top:12px}
 .fo-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
 .fo-head>div:first-child{flex:1 1 420px;min-width:0}
@@ -322,7 +326,7 @@ span.fo-btn{opacity:.6}
 
 <section class="in-hero wrap">
   <h1>Install <span class="hl">PulseReader</span></h1>
-  <p class="lede">Download PulseReader for your Mac, or build it from source on a Mac or Linux. Pick what you’re setting up.</p>
+  <p class="lede">Download PulseReader for your Mac or Linux, or build it from source. Pick what you’re setting up.</p>
   <div class="downloads">
     <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.dmg"><span>Download for Mac</span><span>.dmg, 18 MB</span></a>
     <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-macos.pkg"><span>Installer package</span><span>.pkg, 17 MB</span></a>
@@ -550,7 +554,29 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
 </div>
 
 <!-- the app, on Linux -->
-<div class="panel-tab wrap flow" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+<div class="panel-tab wrap" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+  <section class="get" aria-labelledby="get-linux">
+    <h2 id="get-linux">Download it for <span class="hl">Linux</span></h2>
+    <p>For Ubuntu 22.04, Debian 12, Fedora 36 or later. On GNOME the app runs through XWayland, so its window has a title bar.</p>
+    <div class="downloads">
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-x86_64.deb"><span>Debian or Ubuntu</span><span>.deb, x86_64</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-aarch64.deb"><span>Debian or Ubuntu</span><span>.deb, arm64</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-x86_64.tar.gz"><span>Any distribution</span><span>.tar.gz, x86_64</span></a>
+    <a href="https://github.com/PulseReader/PulseReader/releases/latest/download/PulseReader-linux-aarch64.tar.gz"><span>Any distribution</span><span>.tar.gz, arm64</span></a>
+    </div>
+    <p class="gate">On Debian or Ubuntu, install the package you downloaded. On arm64 the name ends in aarch64.</p>
+    <div class="code"><pre><code>sudo apt install ./PulseReader-linux-x86_64.deb</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+    <p class="gate">On other systems, unpack the archive and run its script, which installs into <code>~/.local</code>.</p>
+    <div class="code"><pre><code>tar -xzf PulseReader-linux-x86_64.tar.gz
+./PulseReader/install.sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+  </section>
+
+  <div class="src-head">
+    <h2>Or build it <span class="hl">from source</span></h2>
+    <p>For the newest changes, or to work on PulseReader itself. Copying a command ticks its step.</p>
+  </div>
+
+  <div class="flow">
   <div>
     <ol class="steps">
       <li class="step">
@@ -609,6 +635,7 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
       </ul>
     </div>
   </aside>
+  </div>
 </div>
 
 <!-- pulse-server, on a Linux server -->
@@ -616,20 +643,10 @@ cargo run --release -p pulse_app</code></pre><button class="btn sm copy" type="b
   <div>
     <ol class="steps">
       <li class="step">
-        <h2>Build pulse-server</h2>
-        <p>Rust 1.89 or newer and a C compiler. Build on the server, or on a machine with the same processor and a Linux that isn’t newer than the server’s.</p>
-        <div class="code"><pre><code>git clone https://github.com/PulseReader/server pulse-server
-cd pulse-server
-git config --global url."https://github.com/PulseReader/".insteadOf \
-    "ssh://git@github.com/PulseReader/"
-CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release</code></pre><button class="btn sm copy" type="button">Copy</button></div>
-      </li>
-      <li class="step">
-        <h2>Put it in place</h2>
-        <p>It runs as its own user, which has no login shell.</p>
-        <div class="code"><pre><code>sudo useradd --system --user-group --shell /usr/sbin/nologin pulse-server
-sudo install -m 755 target/release/pulse-server /usr/local/bin/
-sudo install -d -m 755 /etc/pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+        <h2>Install pulse-server</h2>
+        <p>One command for x86_64 and arm64, with nothing to build. It also sets up the service and its own user, which has no login shell.</p>
+        <div class="code"><pre><code>curl -fsSL https://raw.githubusercontent.com/PulseReader/server/main/install.sh \
+    | sudo sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
       <li class="step">
         <h2>Add your first reader</h2>
@@ -640,9 +657,7 @@ sudo pulse-server check</code></pre><button class="btn sm copy" type="button">Co
       <li class="step">
         <h2>Start the service</h2>
         <p>It starts again by itself after a restart of the machine.</p>
-        <div class="code"><pre><code>sudo install -m 644 deploy/pulse-server.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+        <div class="code"><pre><code>sudo systemctl enable --now pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </li>
       <li class="step">
         <h2>Open the port and note the fingerprint</h2>
@@ -667,10 +682,9 @@ sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type
     </div>
     <div class="extra">
       <h3>Updating later</h3>
-      <div class="code"><pre><code>git pull
-CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release
-sudo install -m 755 target/release/pulse-server /usr/local/bin/
-sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      <p>Run the install command again. It restarts the service and keeps your users and settings. To build it yourself instead, <a href="https://github.com/PulseReader/server#try-it-on-your-computer">see the README</a>.</p>
+      <div class="code"><pre><code>curl -fsSL https://raw.githubusercontent.com/PulseReader/server/main/install.sh \
+    | sudo sh</code></pre><button class="btn sm copy" type="button">Copy</button></div>
     </div>
   </div>
   <aside class="side">
@@ -679,7 +693,7 @@ sudo systemctl restart pulse-server</code></pre><button class="btn sm copy" type
       <h3>You need</h3>
       <ul>
         <li><b>A Linux server with systemd</b></li>
-        <li><b>Rust 1.89 or newer, and a C compiler</b></li>
+        <li><b>x86_64 or arm64, with glibc 2.17 or newer</b></li>
         <li><b>Port 2222 open to your readers</b></li>
       </ul>
     </div>
