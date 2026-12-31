@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pulse-mcp</title>
-<meta name="description" content="An MCP server that lets your assistant search and read your logs.">
+<meta name="description" content="An MCP server that lets your assistant search and read logs on your computer, on servers and in cloud storage.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23C6E2CC'/%3E%3Crect x='66' y='292' width='56' height='110' rx='12' fill='%234A5F54'/%3E%3Crect x='390' y='320' width='56' height='82' rx='12' fill='%234A5F54'/%3E%3Crect x='194' y='206' width='56' height='196' rx='12' fill='%23A8201A'/%3E%3Crect x='262' y='130' width='56' height='272' rx='12' fill='%23A8201A'/%3E%3Crect x='150' y='76' width='212' height='372' rx='36' fill='none' stroke='%231D4DB8' stroke-width='28'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,7 +99,7 @@ button{cursor:pointer}
 .site nav a.page[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
 .round{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--ground);border-radius:50%;flex:none}
 .round svg{width:17px;height:17px}
-@media (max-width:1100px){.site nav a:not(.keep){display:none}}
+@media (max-width:1140px){.site nav a:not(.keep){display:none}}
 @media (max-width:760px){.site nav a.mid{display:none}}
 @media (max-width:500px){.site .wrap{gap:8px}.site nav{gap:3px}.site nav a{padding:6px 7px;font-size:14px}.site nav a.page{padding:5px 10px}.logo{font-size:1.02rem;gap:7px}}
 @media (max-width:470px){.site .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
@@ -114,6 +114,7 @@ button{cursor:pointer}
       <a href="index.html#themes">Light and dark</a>
       <a href="index.html#formats">Formats</a>
       <a href="index.html#servers">Servers</a>
+      <a href="index.html#cloud">Cloud</a>
       <a class="keep page mid" href="tui.html">Terminal</a>
       <a class="keep page mid" href="mcp.html" aria-current="page">MCP</a>
       <a class="keep page" href="pulse-server.html">pulse-server</a>
@@ -442,7 +443,7 @@ code.nw{white-space:nowrap}
     <div class="sec-head">
       <h1>Ask your assistant <span class="hl">why it broke</span>.</h1>
       <div>
-        <p><code>pulse-mcp</code> is PulseReader’s MCP server. Connect it to Claude, or another app that supports MCP, say which logs it may read, and ask in your own words. It finds the errors and reads the lines around them. It only reads.</p>
+        <p><code>pulse-mcp</code> is PulseReader’s MCP server. Connect it to Claude, or another app that supports MCP, say which logs it may read, here, on a server or in a bucket, and ask in your own words. It finds the errors and reads the lines around them. It only reads.</p>
         <div class="ctas"><a class="btn primary" href="#setup">Set it up</a><a class="btn" href="#tools">See the five tools</a></div>
       </div>
     </div>
@@ -470,13 +471,13 @@ code.nw{white-space:nowrap}
       <p>Your assistant picks which to call. Lines come back with a short reference, such as L6, that it can ask about next.</p>
     </div>
     <dl class="tool-list">
-      <div><dt><code>list_logs</code></dt><dd>The log files, folders and servers it may read, with their sizes and when they last changed.</dd></div>
+      <div><dt><code>list_logs</code></dt><dd>The log files, folders, servers and buckets it may read, with their sizes and when they last changed.</dd></div>
       <div><dt><code>log_overview</code></dt><dd>Line count, time covered, lines per level, files, field names and a timeline of errors.</dd></div>
       <div><dt><code>search_logs</code></dt><dd>Lines by text, regular expression, field value such as <code>status&gt;=500</code>, level and time.</dd></div>
       <div><dt><code>read_around</code></dt><dd>The lines just before and after one line, at every level, with that line in full.</dd></div>
       <div><dt><code>group_matches</code></dt><dd>Which errors repeat, how often, and when each one started and last happened.</dd></div>
     </dl>
-    <p class="after">A stack trace counts as one entry with the line above it. Logs are followed, so new lines show up in the next answer. Rotated and compressed files, several formats and SSH servers work as they do in the app.</p>
+    <p class="after">A stack trace counts as one entry with the line above it. Logs are followed, so new lines show up in the next answer. Rotated and compressed files, several formats, SSH servers and cloud storage work as they do in the app.</p>
   </div>
 </section>
 
@@ -486,7 +487,7 @@ code.nw{white-space:nowrap}
       <div>
         <h2>Set it up <span class="hl">in your app</span>.</h2>
         <p>It is one program for macOS or Linux, and you don’t need Rust or the PulseReader app. You choose what it may read.</p>
-        <p class="soon" id="mcp-private">Not published yet: the downloads will be on the releases page with the first release.</p>
+        <p>Downloads are on the <a href="https://github.com/PulseReader/pulse_mcp/releases/latest">releases page</a>.</p>
       </div>
       <div>
         <div class="ask" role="group" aria-label="Which app do you use?">
@@ -496,19 +497,21 @@ code.nw{white-space:nowrap}
         </div>
         <div class="pane" data-pane="desktop">
           <ol class="steps3">
-            <li><span>Download <code>pulsereader-&lt;version&gt;-macos.mcpb</code>.</span></li>
+            <li><span>Download <code>pulsereader-&lt;version&gt;-macos.mcpb</code> from the releases page.</span></li>
             <li><span>Double-click it and click Install.</span></li>
-            <li><span>Choose the log folders or files Claude may read. For a server, type something like <code>web1:/var/log/myapp</code>.</span></li>
+            <li><span>Choose the log folders or files Claude may read. For a server, type something like <code>web1:/var/log/myapp</code>. For cloud storage, something like <code>s3://bucket/myapp</code>.</span></li>
           </ol>
           <p class="quiet">To change these later, open Settings, then Extensions.</p>
         </div>
         <div class="pane" data-pane="code" hidden>
-          <p>Unpack <code>pulse-mcp-&lt;version&gt;-&lt;system&gt;.tar.gz</code>, put <code>pulse-mcp</code> somewhere it can stay, then add it with what it may read:</p>
-          <div class="code"><pre><code>claude mcp add pulsereader -- ~/bin/pulse-mcp ~/logs --ssh web1:/var/log/myapp</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+          <p>Install it with Homebrew, then add it with what it may read:</p>
+          <div class="code"><pre><code>brew install pulsereader/tap/pulse-mcp
+claude mcp add pulsereader -- "$(brew --prefix)/bin/pulse-mcp" ~/logs --ssh web1:/var/log/myapp</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+          <p>Without Homebrew, unpack <code>pulse-mcp-&lt;version&gt;-&lt;system&gt;.tar.gz</code> and give the path where you put <code>pulse-mcp</code>.</p>
           <p class="quiet">Everything after the program’s path is what it may read.</p>
         </div>
         <div class="pane" data-pane="other" hidden>
-          <p>For an app that takes MCP servers in a config file:</p>
+          <p>For an app that takes MCP servers in a config file. After <code>brew install pulsereader/tap/pulse-mcp</code>, the program is <code>/opt/homebrew/bin/pulse-mcp</code> on Apple silicon and <code>/usr/local/bin/pulse-mcp</code> on Intel Macs.</p>
           <div class="code"><pre><code>{
   "mcpServers": {
     "pulsereader": {
@@ -532,13 +535,25 @@ code.nw{white-space:nowrap}
         <p>Or you have never connected to that server: sign in once in a terminal. You check the server’s key there, and the password is kept in your keychain.</p>
         <div class="code"><pre><code>pulse-mcp login web1</code></pre><button class="btn sm copy" type="button">Copy</button></div>
       </div>
+      <div>
+        <h3>Logs in cloud storage</h3>
+        <p>Write an address as <code>s3://bucket/folder</code>, <code>gs://bucket/folder</code> or <code>az://account/container/folder</code>. It signs in the way this computer does, with AWS, <code>gcloud</code> or <code>az login</code>.</p>
+        <div class="code"><pre><code>claude mcp add pulsereader -- "$(brew --prefix)/bin/pulse-mcp" s3://acme-logs/api</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </div>
+      <div>
+        <h3>If it needs a key</h3>
+        <p>Add <code>?key=ACCESS_KEY_ID</code> to the address and sign in once in a terminal. The secret is kept in your keychain. For Cloudflare R2 or another S3 service, add <code>&amp;endpoint=https://...</code> too.</p>
+        <div class="code"><pre><code>pulse-mcp login "s3://acme-logs?key=ACCESS_KEY_ID"</code></pre><button class="btn sm copy" type="button">Copy</button></div>
+      </div>
     </div>
     <details class="more-opts">
       <summary>All the options</summary>
       <dl class="opts">
         <div><dt><code>--ssh &lt;host:/path&gt;</code></dt><dd>A folder or log on a server. May be repeated.</dd></div>
         <div><dt><code>--ssh-list &lt;a,b,...&gt;</code></dt><dd>Several of those in one, separated by commas.</dd></div>
-        <div><dt><code>--remote-lines &lt;n|all&gt;</code></dt><dd>Lines first loaded from each server log. Default 100000.</dd></div>
+        <div><dt><code>--cloud &lt;address&gt;</code></dt><dd>A folder or log in cloud storage. May be repeated.</dd></div>
+        <div><dt><code>--cloud-list &lt;a,b,...&gt;</code></dt><dd>Several of those in one, separated by commas.</dd></div>
+        <div><dt><code>--remote-lines &lt;n|all&gt;</code></dt><dd>Lines first loaded from each server or cloud log. Default 100000.</dd></div>
         <div><dt><code>--show-secrets</code></dt><dd>Don’t hide passwords and tokens.</dd></div>
       </dl>
     </details>
@@ -594,7 +609,7 @@ code.nw{white-space:nowrap}
     <div class="facts3">
       <div><h3>Long calls carry on</h3><p>A call that would pass 50 seconds answers “still loading” or “still searching”, and the assistant calls again for the result.</p></div>
       <div><h3>Logs stay open</h3><p>Up to 4 at once, for later questions, until your AI app restarts the server.</p></div>
-      <div><h3>Server logs start at the end</h3><p>The newest 100,000 lines of each. The answer says when that is all it looked at, and the assistant can load earlier ones.</p></div>
+      <div><h3>Remote logs start at the end</h3><p>The newest 100,000 lines of each server or cloud log. The answer says when that is all it looked at, and the assistant can load earlier ones.</p></div>
     </div>
   </div>
 </section>
@@ -665,6 +680,7 @@ code.nw{white-space:nowrap}
           <a href="index.html#themes"><b>Light and dark</b><span>Drag across the app's two themes to compare</span></a>
           <a href="index.html#formats"><b>Formats</b><span>Paste a line of your own and see how it reads</span></a>
           <a href="index.html#servers"><b>Servers</b><span>Lines over SSH, with nothing installed on the server</span></a>
+          <a href="index.html#cloud"><b>Cloud storage</b><span>S3, Google Cloud Storage and Azure Blob Storage</span></a>
           <a href="index.html#loading"><b>Load options</b><span>Choose how far back to read, rotated files too</span></a>
           <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
           <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>

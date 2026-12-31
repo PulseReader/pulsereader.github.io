@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PulseReader</title>
-<meta name="claude:search" content="Website for PulseReader, a free desktop log viewer for local files and SSH servers. Visitors point at layers of an exploded drawing, follow one request by its id, and use a working sample viewer with a timeline per log, search, severity filters and surrounding lines, and paste log lines to see how they are read. A green and ink-blue product page with light and dark themes.">
-<meta name="description" content="A free desktop log viewer for files on your computer and on servers over SSH, with every log on one timeline.">
+<meta name="claude:search" content="Website for PulseReader, a free desktop log viewer for local files, SSH servers and cloud storage. Visitors point at layers of an exploded drawing, follow one request by its id, and use a working sample viewer with a timeline per log, search, severity filters and surrounding lines, and paste log lines to see how they are read. A green and ink-blue product page with light and dark themes.">
+<meta name="description" content="A free desktop log viewer for files on your computer, on servers over SSH and in S3, Google Cloud Storage or Azure Blob Storage, with every log on one timeline.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23C6E2CC'/%3E%3Crect x='66' y='292' width='56' height='110' rx='12' fill='%234A5F54'/%3E%3Crect x='390' y='320' width='56' height='82' rx='12' fill='%234A5F54'/%3E%3Crect x='194' y='206' width='56' height='196' rx='12' fill='%23A8201A'/%3E%3Crect x='262' y='130' width='56' height='272' rx='12' fill='%23A8201A'/%3E%3Crect x='150' y='76' width='212' height='372' rx='36' fill='none' stroke='%231D4DB8' stroke-width='28'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,7 +100,7 @@ button{cursor:pointer}
 .site nav a.page[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
 .round{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--ground);border-radius:50%;flex:none}
 .round svg{width:17px;height:17px}
-@media (max-width:1100px){.site nav a:not(.keep){display:none}}
+@media (max-width:1140px){.site nav a:not(.keep){display:none}}
 @media (max-width:760px){.site nav a.mid{display:none}}
 @media (max-width:500px){.site .wrap{gap:8px}.site nav{gap:3px}.site nav a{padding:6px 7px;font-size:14px}.site nav a.page{padding:5px 10px}.logo{font-size:1.02rem;gap:7px}}
 @media (max-width:470px){.site .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
@@ -115,6 +115,7 @@ button{cursor:pointer}
       <a href="#themes">Light and dark</a>
       <a href="#formats">Formats</a>
       <a href="#servers">Servers</a>
+      <a href="#cloud">Cloud</a>
       <a class="keep page mid" href="tui.html">Terminal</a>
       <a class="keep page mid" href="mcp.html">MCP</a>
       <a class="keep page" href="pulse-server.html">pulse-server</a>
@@ -234,7 +235,7 @@ a.btn.primary{color:var(--on-accent)}
     <div class="story">
       <div class="intro" id="intro">
         <h1><span class="w" style="--i:0">Find</span> <span class="w" style="--i:1">the</span> <span class="w" style="--i:2"><span class="hl" id="hero-hl">minute</span></span> <span class="w" style="--i:3">it</span> <span class="w" style="--i:4">broke.</span></h1>
-        <p class="lede">PulseReader is a desktop log viewer for your files and your servers over SSH, with every log on one timeline. <span class="long">Here it is taken apart: point at a layer to look inside, then scroll to put it together.</span><span class="short">Pick a layer to look inside.</span></p>
+        <p class="lede">PulseReader is a desktop log viewer for your files, your servers over SSH and your cloud storage, with every log on one timeline. <span class="long">Here it is taken apart: point at a layer to look inside, then scroll to put it together.</span><span class="short">Pick a layer to look inside.</span></p>
         <div class="ctas"><a class="btn primary" href="#try">Try it here</a><a class="btn" href="install.html">Install it</a></div>
         <p class="free"><span class="hl" id="hero-free">Free.</span> You don't pay to read your own server logs.</p>
       </div>
@@ -247,7 +248,7 @@ a.btn.primary{color:var(--on-accent)}
         <div class="tour-nav"><span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><a class="skip" href="#try">Skip the tour</a></div>
       </div>
       <div class="parts" id="parts">
-        <article id="part-0"><h2>Your files and servers</h2><p>Open logs on this computer, or stream them from your servers over SSH. <mark>Nothing is installed on the server.</mark></p><ul><li>Files and folders</li><li>Live over SSH</li><li>Rotated and .gz files</li></ul><a href="#servers">How it reads servers</a></article>
+        <article id="part-0"><h2>Files, servers and buckets</h2><p>Open logs on this computer, stream them over SSH, or read them from cloud storage. <mark>Nothing there is installed or changed.</mark></p><ul><li>Files and folders</li><li>Live over SSH</li><li>S3, Google Cloud, Azure</li><li>Rotated and .gz files</li></ul><a href="#servers">How it reads servers</a></article>
         <article id="part-1"><h2>Any format</h2><p>JSON, logfmt, syslog, access and console logs are read on their own. For anything else, <mark>describe the line once</mark> with a regular expression.</p><ul><li>Six formats built in</li><li>Your own pattern</li></ul><a href="#formats">Test a line of yours</a></article>
         <article id="part-2"><h2>One timeline</h2><p>Every log has its own row on the same clock, <mark>with errors in red</mark>. Drag across it to choose a stretch of time.</p><ul><li>A row per log</li><li>Rotated files joined</li></ul><a href="#try">Try the timeline</a></article>
         <article id="part-3"><h2>Search and levels</h2><p>Search words or a pattern, or <mark>filter by any field</mark>, such as request_id or ms&gt;3000. Switch severities off to cut the noise.</p><ul><li>field=value</li><li>&gt; and &lt;</li><li>Regular expressions</li></ul><a href="#follow">Follow one request</a></article>
@@ -772,6 +773,50 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
 </section>
 
 <style>
+.seg{align-self:flex-start;display:flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px}
+.seg button{border:0;background:none;border-radius:5px;padding:5px 11px;font-weight:500;font-size:14px}
+.seg button:hover{background:var(--band)}
+.seg button[aria-pressed="true"]{background:var(--tint)}
+.addr{display:flex;border:1px solid var(--muted);border-radius:6px;overflow:hidden;font:14px var(--mono)}
+.addr:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.addr span{padding:9px 11px;background:var(--band);border-right:1px solid var(--line);color:var(--muted)}
+.addr input{flex:1;min-width:0;border:0;background:none;padding:9px 11px;outline:0;font:inherit}
+.panel .opens{font-size:14px;margin-top:-4px;overflow-wrap:anywhere}
+.opens b{color:var(--ink);font-weight:600}
+.ways{border:0;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
+.ways legend{font-weight:600;padding:0;margin-bottom:7px}
+.ways label{display:grid;grid-template-columns:auto 9.5em minmax(0,1fr);gap:4px 10px;align-items:baseline;cursor:pointer}
+.ways input{accent-color:var(--accent);margin:0}
+.ways small{color:var(--muted);font-size:13px}
+.path{display:flex;align-items:center;gap:10px;font:13px var(--mono);overflow-wrap:anywhere}
+.path span{min-width:0}
+.folders{display:flex;flex-wrap:wrap;gap:8px}
+.folders button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--ground);border-radius:8px;padding:8px 14px 8px 11px;font:13.5px var(--mono)}
+.folders button:hover{border-color:var(--accent);background:var(--band)}
+.folders svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
+.folders small{font:12px var(--ui);color:var(--muted)}
+@media (max-width:480px){.seg{align-self:stretch;flex-direction:column}.seg button{text-align:left}.ways label{grid-template-columns:auto minmax(0,1fr)}.ways small{grid-column:2}}
+</style>
+<section class="sec" id="cloud">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Read logs <span class="hl">straight from your bucket</span>.</h2>
+      <p>S3, Google Cloud Storage and Azure Blob Storage, on the same timeline as your files and servers. Try opening one here; no real connection is made.</p>
+    </div>
+    <div class="two">
+      <div class="panel skin" id="bucket" aria-live="polite"></div>
+      <ul class="facts">
+        <li><strong>Your sign-in already counts</strong><span>AWS profiles and single sign-on, gcloud and az login work as they are. A key you type instead is kept in your system keyring, never in PulseReader's database.</span></li>
+        <li><strong>S3 means any S3 service</strong><span>AWS, Cloudflare R2, MinIO and others like them.</span></li>
+        <li><strong>Pick logs, or take the folder</strong><span>Folders show first, and your picks stay as you move between them. Or add a whole folder as one log: its newest 5,000 files, with new ones joining as they arrive.</span></li>
+        <li><strong>Read only, and it keeps up</strong><span>Nothing in the bucket is changed. PulseReader looks again every few seconds for new lines.</span></li>
+        <li><strong>Good to know</strong><span>Your cloud provider may charge for what is read. A folder of more than 100,000 files is too big to list; open one inside it.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
 .spans{border:0;margin:0 0 26px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .spans legend{font-weight:600;margin-bottom:10px;padding:0}
 .spans label{display:flex;gap:11px;border:1px solid var(--line);border-radius:8px;padding:14px;cursor:pointer;align-items:flex-start}
@@ -849,7 +894,7 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
     </div>
     <div class="two-ways">
       <a class="way" id="terminal" href="tui.html">
-        <div><h3>In your terminal</h3><p><code>pulse-tui</code> is the viewer as one program, on this computer or over SSH.</p></div>
+        <div><h3>In your terminal</h3><p><code>pulse-tui</code> is the viewer as one program, on this computer, over SSH or from cloud storage.</p></div>
         <pre aria-hidden="true"><i>14:32:13</i> <b>Error</b> api.log    checkout failed
 <i>14:32:13</i> <b>Error</b> api.log    timed out waiting for a datab
 <i>14:32:14</i> <b>Error</b> access.log POST /checkout HTTP/1.1
@@ -861,7 +906,7 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
         <span class="way-go">See the terminal app</span>
       </a>
       <a class="way" id="mcp" href="mcp.html">
-        <div><h3>With your assistant</h3><p><code>pulse-mcp</code> is an MCP server. Ask in your own words and it searches the logs. It only reads.</p></div>
+        <div><h3>With your assistant</h3><p><code>pulse-mcp</code> is an MCP server. Ask in your own words and it searches the logs, buckets too. It only reads.</p></div>
         <div class="way-chat" aria-hidden="true">
           <p class="you">Why did checkout fail around 14:32?</p>
           <p class="did"><code>group_matches</code><code>search_logs</code><code>read_around</code></p>
@@ -881,12 +926,13 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
     </div>
     <dl class="spec">
       <div><dt>Formats</dt><dd>JSON lines, logfmt, syslog (RFC 3164 and 5424), access logs, console logs, or your own pattern.</dd></div>
-      <div><dt>Compressed</dt><dd><code>.gz .bz2 .xz .zst .lz4</code>, on this computer or a server.</dd></div>
+      <div><dt>Compressed</dt><dd><code>.gz .bz2 .xz .zst .lz4</code>, on this computer, a server or a bucket.</dd></div>
+      <div><dt>Cloud storage</dt><dd>S3 and compatible stores, Google Cloud Storage and Azure Blob Storage, in the app, the terminal app and the MCP server.</dd></div>
       <div><dt>Search</dt><dd>Text or regular expression, <code>field=value</code> and comparisons such as <code>ms>500</code>, with saved and recent queries.</dd></div>
       <div><dt>Following</dt><dd>Carries on when a log rotates, and tells you how many lines arrived while you were paused.</dd></div>
       <div><dt>Projects</dt><dd>Group sources and logs. Each project has its own severity levels and colours.</dd></div>
       <div><dt>Times</dt><dd>Shown in your computer's time zone or in UTC. A time written without a zone is read at your computer's current offset.</dd></div>
-      <div><dt>On your disk</dt><dd>Projects, sources and searches live in a local database. Nothing is written to your servers.</dd></div>
+      <div><dt>On your disk</dt><dd>Projects, sources and searches live in a local database. Nothing is written to your servers or buckets.</dd></div>
       <div><dt>Diagnostics</dt><dd>The app's own log holds no log text, file names, server names or passwords.</dd></div>
     </dl>
   </div>
@@ -916,7 +962,7 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
       </div>
       <p>macOS 12 or later. macOS blocks the app the first time you open it: <a href="install.html#first-open">see how to allow it</a>.</p>
       <p class="run-more"><a class="btn primary" href="install.html">Step-by-step install</a></p>
-      <p>The source is on GitHub: the <a href="https://github.com/PulseReader/PulseReader">app</a>, the <a href="https://github.com/PulseReader/pulse_engine">engine</a>, <a href="https://github.com/PulseReader/pulse_parser">log formats</a> and <a href="https://github.com/PulseReader/pulse_ssh">SSH</a>.</p>
+      <p>The source is on GitHub: the <a href="https://github.com/PulseReader/PulseReader">app</a>, the <a href="https://github.com/PulseReader/pulse_engine">engine</a>, <a href="https://github.com/PulseReader/pulse_parser">log formats</a>, <a href="https://github.com/PulseReader/pulse_ssh">SSH</a> and <a href="https://github.com/PulseReader/pulse_cloud">cloud storage</a>.</p>
     </div>
     <div>
       <div class="cmd"><p>With the source, from the PulseReader folder</p><div><code>cargo run -p pulse_app</code><button class="btn sm copy" type="button">Copy</button></div></div>
@@ -984,6 +1030,7 @@ mark{background:var(--hit);color:var(--hit-ink);border-radius:2px}
           <a href="#themes"><b>Light and dark</b><span>Drag across the app's two themes to compare</span></a>
           <a href="#formats"><b>Formats</b><span>Paste a line of your own and see how it reads</span></a>
           <a href="#servers"><b>Servers</b><span>Lines over SSH, with nothing installed on the server</span></a>
+          <a href="#cloud"><b>Cloud storage</b><span>S3, Google Cloud Storage and Azure Blob Storage</span></a>
           <a href="#loading"><b>Load options</b><span>Choose how far back to read, rotated files too</span></a>
           <a href="tui.html"><b>Terminal app</b><span>pulse-tui: real screens, keys and how to install it</span></a>
           <a href="mcp.html"><b>MCP server</b><span>Your assistant searches and reads your logs</span></a>
@@ -1816,13 +1863,15 @@ function paintSsh(focus) {
   }
   if (focus) box.querySelector('button, input')?.focus({preventScroll:true});
 }
-function streamLine() {
-  const el = $('#tail'); if (!el) return;
+function streamLine(el = $('#tail'), files = ssh.files) {
+  if (!el) return;
   const t = at(14, 45) + el.childElementCount * 3 + int(0, 2);
   const row = document.createElement('div');
   const code = R() < .1 ? 404 : 200;
-  const file = pick(ssh.files);
-  row.textContent = file.startsWith('access') ? `${hms(t)}  ${code === 404 ? 'Warn ' : 'Info '}  GET /orders/${int(88000, 88999)} HTTP/1.1  status=${code}`
+  const file = pick(files);
+  row.textContent = file.startsWith('worker') ? `${hms(t)}  Info   job finished  job=${int(41000, 49999)} ms=${int(80, 420)}`
+    : file.startsWith('audit') ? `${hms(t)}  Info   settings changed  user=ops-${int(1, 9)}`
+    : file.startsWith('access') ? `${hms(t)}  ${code === 404 ? 'Warn ' : 'Info '}  GET /orders/${int(88000, 88999)} HTTP/1.1  status=${code}`
     : file.startsWith('api') ? `${hms(t)}  Info   order placed  order=${int(88000, 88999)} ms=${int(80, 420)}`
     : `${hms(t)}  Warn   upstream response is buffered to a temporary file`;
   el.append(row);
@@ -1849,6 +1898,79 @@ $('#ssh').addEventListener('change', () => {
   b.disabled = !n;
 });
 paintSsh();
+
+const STORES = {
+  s3:{name:'S3', scheme:'s3://', computer:'The AWS sign-in set up here, single sign-on too', key:['Access key', 'Asks for the secret key, then keeps it in your keychain'], open:'buckets'},
+  gs:{name:'Google Cloud Storage', scheme:'gs://', computer:'The Google sign-in set up here with gcloud', key:['Key file', 'A service account’s key in JSON'], open:'buckets'},
+  az:{name:'Azure Blob Storage', scheme:'az://', computer:'The sign-in from az login on this computer', key:['Key or SAS token', 'Asks for it, then keeps it in your keychain'], open:'containers'}
+};
+const INSIDE = {
+  '':{folders:['jobs', 'nginx'], files:[['api.log', '+ api.log.1, api.log.2.gz'], ['audit.log', '']]},
+  jobs:{folders:[], files:[['worker.log', '+ worker.log.1']]},
+  nginx:{folders:[], files:[['access.log', '+ access.log.1.gz'], ['error.log', '']]}
+};
+const FOLDER = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.2l1.6 1.8h7.2v7.2h-13z"/></svg>';
+let cloud = {step:'form', store:'s3', way:'computer', folder:'', picks:new Set(['api.log']), typed:{s3:'acme-logs/api', gs:'acme-logs/api', az:'acmestore/logs/api'}}, polling = null, bucketSeen = false;
+function place() {
+  const parts = cloud.typed[cloud.store].replace(/^\s*[a-z0-9]+:\/\//i, '').split('/').map(x => x.trim()).filter(Boolean);
+  const account = cloud.store === 'az' ? parts.shift() : '', holds = parts.shift() || '';
+  return {account, holds, folder:parts.join('/'), bucket:STORES[cloud.store].scheme + (account ? account + '/' : '') + holds};
+}
+function opens() {
+  const at = place(), what = cloud.store === 'az' ? 'container' : 'bucket';
+  if (!at.holds) return cloud.store === 'az' ? 'Enter a storage account and container to open.' : 'Enter a bucket to open.';
+  const from = at.account ? `, storage account <b>${esc(at.account)}</b>` : '';
+  return at.folder ? `Opens the folder <b>${esc(at.folder)}</b> in the ${what} <b>${esc(at.holds)}</b>${from}.` : `Opens the ${what} <b>${esc(at.holds)}</b>${from}.`;
+}
+function picked() {
+  const n = cloud.picks.size, from = new Set([...cloud.picks].map(p => p.includes('/') ? p.split('/')[0] : '')).size;
+  return !n ? 'Select a log to load.' : `${n} ${n === 1 ? 'log' : 'logs'} selected${from > 1 ? `, from ${from} folders` : ''}.`;
+}
+function paintBucket(focus) {
+  clearInterval(polling); polling = null;
+  const box = $('#bucket'), store = STORES[cloud.store], at = place();
+  if (cloud.step === 'form') {
+    const ways = [['computer', 'This computer', store.computer], ['key', ...store.key], ['public', 'No sign-in', `For ${store.open} anyone can read`]];
+    box.innerHTML = `<h3>Open logs in cloud storage</h3><div class="seg" role="group" aria-label="Storage">${Object.entries(STORES).map(([k, v]) => `<button type="button" data-store="${k}" aria-pressed="${k === cloud.store}">${v.name}</button>`).join('')}</div><label class="addr"><span>${store.scheme}</span><input id="address" value="${esc(cloud.typed[cloud.store])}" aria-label="Bucket address" spellcheck="false" autocomplete="off"></label><p class="opens" id="opens">${opens()}</p><fieldset class="ways"><legend>Sign in with</legend>${ways.map(([k, name, note]) => `<label><input type="radio" name="way" value="${k}" ${k === cloud.way ? 'checked' : ''}><span>${name}</span><small>${note}</small></label>`).join('')}</fieldset><div class="row-btns"><button class="btn primary" type="button" id="connect" data-go="files" ${at.holds ? '' : 'disabled'}>Connect</button></div>`;
+  } else if (cloud.step === 'files') {
+    const here = INSIDE[cloud.folder], base = [at.bucket, at.folder].filter(Boolean).join('/');
+    const tiles = here.folders.map(f => { const n = [...cloud.picks].filter(p => p.startsWith(f + '/')).length; return `<button type="button" data-folder="${f}">${FOLDER}${f}${n ? `<small>${n} selected</small>` : ''}</button>`; }).join('');
+    const rows = here.files.map(([name, rotated]) => { const key = cloud.folder ? `${cloud.folder}/${name}` : name; return `<label><input type="checkbox" value="${key}" ${cloud.picks.has(key) ? 'checked' : ''}><span>${name}</span><small>${rotated}</small></label>`; }).join('');
+    box.innerHTML = `<h3>Choose logs in ${esc(at.bucket)}</h3><div class="path"><button class="btn sm" type="button" data-folder="" ${cloud.folder ? '' : 'disabled'}>Up</button><span>${esc(cloud.folder ? base + '/' + cloud.folder : base)}</span></div>${tiles ? `<div class="folders">${tiles}</div>` : ''}<div class="picks">${rows}</div><p id="picked">${picked()}</p><div class="row-btns"><button class="btn primary" type="button" data-go="lines" id="add-bucket" ${cloud.picks.size ? '' : 'disabled'}>Add to Checkout incident</button><button class="btn" type="button" data-go="form">Back</button></div>`;
+  } else {
+    const names = [...cloud.picks].map(p => p.split('/').pop());
+    box.innerHTML = `<h3>${esc(at.holds)}</h3><p>Reading ${esc(names.join(' and '))} from ${esc([at.bucket, at.folder].filter(Boolean).join('/'))}. New lines are picked up every few seconds.</p><div class="tail" id="bucket-tail"></div><div class="row-btns"><button class="btn" type="button" data-go="form">Open another bucket</button></div>`;
+    for (let i = 0; i < 6; i++) streamLine($('#bucket-tail'), names);
+    if (!still.matches) polling = setInterval(() => { if (bucketSeen) for (let i = int(1, 3); i; i--) streamLine($('#bucket-tail'), names); }, 3200);
+  }
+  if (focus) box.querySelector(focus === true ? 'button:not(:disabled), input' : focus)?.focus({preventScroll:true});
+}
+$('#bucket').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.store) { cloud.store = b.dataset.store; paintBucket(`[data-store="${cloud.store}"]`); return; }
+  if (b.dataset.folder !== undefined) cloud.folder = b.dataset.folder;
+  else if (b.dataset.go) { cloud.step = b.dataset.go; cloud.folder = ''; }
+  else return;
+  paintBucket(true);
+});
+$('#bucket').addEventListener('input', e => {
+  if (e.target.id !== 'address') return;
+  cloud.typed[cloud.store] = e.target.value;
+  $('#opens').innerHTML = opens();
+  $('#connect').disabled = !place().holds;
+});
+$('#bucket').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.id !== 'address' || !place().holds) return;
+  cloud.step = 'files'; paintBucket(true);
+});
+$('#bucket').addEventListener('change', e => {
+  if (e.target.name === 'way') cloud.way = e.target.value;
+  if (e.target.type !== 'checkbox') return;
+  cloud.picks[e.target.checked ? 'add' : 'delete'](e.target.value);
+  $('#picked').textContent = picked();
+  $('#add-bucket').disabled = !cloud.picks.size;
+});
+paintBucket();
 
 /* ---------- how far back ---------- */
 const SPANS = {
@@ -1879,7 +2001,8 @@ new ResizeObserver(() => paintRows()).observe(scroller);
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(e => { inView = e[0].isIntersecting; }).observe($('#app'));
   new IntersectionObserver(e => { sshSeen = e[0].isIntersecting; }).observe($('#ssh'));
-} else sshSeen = true;
+  new IntersectionObserver(e => { bucketSeen = e[0].isIntersecting; }).observe($('#bucket'));
+} else sshSeen = bucketSeen = true;
 
 function boot(saved) {
   if (innerWidth <= 520) $('#q').placeholder = 'Search, or field=value';
@@ -1989,7 +2112,7 @@ function boot(saved) {
     },
     () => {}
   ];
-  const names = [['Your files and servers', 'Sources'], ['Any format', 'Formats'], ['One timeline', 'Timeline'], ['Search and levels', 'Search'], ['The window', 'Window'], ['The time frame', 'Frame']];
+  const names = [['Files, servers and buckets', 'Sources'], ['Any format', 'Formats'], ['One timeline', 'Timeline'], ['Search and levels', 'Search'], ['The window', 'Window'], ['The time frame', 'Frame']];
   const guides = el('g', {}, under), plates = draw.map((paint, i) => {
     const g = el('g', {}, under);
     slab(g, 0, 0, PW, PH, 0, T, 24, 'var(--face)', 'var(--side)');
